@@ -22,11 +22,20 @@ const CAMERA_PRESETS: Record<FaceName | 'ISO' | 'LEARN_ISO', [number, number, nu
 };
 
 const CameraRig: React.FC = () => {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const cameraRequest = useCubeStore((s) => s.cameraRequest);
   const isSwipingCube = useCubeStore((s) => s.isSwipingCube);
   const targetVecRef = useRef<THREE.Vector3 | null>(null);
+
+  useEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    const nextFov = size.height < 290 ? 46 : 40;
+    if (camera.fov !== nextFov) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+  }, [camera, size.height]);
 
   useEffect(() => {
     if (!cameraRequest) return;
@@ -108,7 +117,7 @@ export const RubikScene: React.FC = () => {
   const bgColor = theme === 'dark' ? '#090d16' : '#e6edf6';
 
   return (
-    <div className="relative w-full h-full min-h-[360px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border border-slate-300/80 dark:border-slate-800/90 shadow-xl dark:shadow-2xl transition-colors duration-200">
+    <div className="relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border border-slate-300/80 dark:border-slate-800/90 shadow-xl dark:shadow-2xl transition-colors duration-200">
       <Canvas
         dpr={[1, 2]}
         camera={{ position: CAMERA_PRESETS.ISO, fov: 40, near: 0.1, far: 50 }}
@@ -125,89 +134,104 @@ export const RubikScene: React.FC = () => {
         <CameraRig />
       </Canvas>
 
-      {/* Top-Left Orientation Guide Badge */}
-      <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5">
-        <div className="pointer-events-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/70 text-xs text-slate-800 dark:text-slate-200 shadow-lg">
-          <span className="font-semibold text-sky-600 dark:text-sky-400">{t.orientationTitle}</span>
+      {/* Top Overlay Row: Orientation Badge (left) + Swipe-to-Turn Toggle (right) */}
+      <div className="pointer-events-none absolute top-2 sm:top-2.5 inset-x-2 sm:inset-x-2.5 flex items-start justify-between gap-2">
+        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/70 text-[11px] sm:text-xs text-slate-800 dark:text-slate-200 shadow-lg max-w-[calc(100%-8.5rem)] sm:max-w-none">
+          <span className="hidden sm:inline font-semibold text-sky-600 dark:text-sky-400 shrink-0">
+            {t.orientationTitle}
+          </span>
           {mode === 'learn' ? (
             <span className="flex items-center gap-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-600" />
-                U: {t.yellow}
+                <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-600 shrink-0" />
+                <span>
+                  U<span className="hidden sm:inline">: {t.yellow}</span>
+                </span>
               </span>
               <span className="text-slate-400 dark:text-slate-500">•</span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-700" />
-                F: {t.green}
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-700 shrink-0" />
+                <span>
+                  F<span className="hidden sm:inline">: {t.green}</span>
+                </span>
               </span>
               <span className="text-slate-400 dark:text-slate-500">•</span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-400" />
-                D: {t.white}
+                <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0" />
+                <span>
+                  D<span className="hidden sm:inline">: {t.white}</span>
+                </span>
               </span>
             </span>
           ) : (
             <span className="flex items-center gap-1.5 flex-wrap">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-400" />
-                U: {t.white}
+                <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0" />
+                <span>
+                  U<span className="hidden sm:inline">: {t.white}</span>
+                </span>
               </span>
               <span className="text-slate-400 dark:text-slate-500">•</span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-700" />
-                F: {t.green}
+                <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-700 shrink-0" />
+                <span>
+                  F<span className="hidden sm:inline">: {t.green}</span>
+                </span>
               </span>
               <span className="text-slate-400 dark:text-slate-500">•</span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 border border-red-700" />
-                R: {t.red}
+                <span className="w-2.5 h-2.5 rounded-full bg-red-500 border border-red-700 shrink-0" />
+                <span>
+                  R<span className="hidden sm:inline">: {t.red}</span>
+                </span>
               </span>
             </span>
           )}
         </div>
+
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          {mode !== 'paint' && (
+            <button
+              type="button"
+              onClick={toggleSwipeToTurn}
+              data-testid="swipe-toggle-btn"
+              className={`pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-md border shadow-lg transition cursor-pointer whitespace-nowrap ${
+                swipeToTurnEnabled
+                  ? 'bg-sky-500/90 border-sky-400 text-white dark:bg-sky-500/25 dark:border-sky-400/60 dark:text-sky-200'
+                  : 'bg-white/90 border-slate-300/80 text-slate-600 dark:bg-slate-900/85 dark:border-slate-700/80 dark:text-slate-400'
+              }`}
+            >
+              <Hand className="w-3.5 h-3.5 shrink-0" />
+              <span>{swipeToTurnEnabled ? t.swipeTurnOn : t.swipeTurnOff}</span>
+            </button>
+          )}
+          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900/70 backdrop-blur border border-slate-300/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+            {mode === 'paint' ? t.hintPaint : swipeToTurnEnabled ? t.hintSwipe : t.hintRotate}
+          </div>
+        </div>
       </div>
 
-      {/* Bottom-Left Quick Camera Snaps */}
-      <div className="absolute bottom-3 left-3 flex items-center gap-1 p-1 rounded-xl bg-white/90 dark:bg-slate-900/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/70 shadow-lg">
-        {quickViews.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            onClick={() => requestCameraView(v.id === 'ISO' && mode === 'learn' ? 'LEARN_ISO' : v.id)}
-            title={v.id === 'ISO' ? t.view3DTitle : t.viewFaceTitle(v.id)}
-            className="px-2 py-1 text-xs font-semibold rounded-lg text-slate-700 hover:text-slate-950 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700/80 transition cursor-pointer"
-          >
-            {v.id === 'ISO' ? (
-              <span className="inline-flex items-center gap-1">
-                <RotateCcw className="w-3 h-3" />
-                {v.label}
-              </span>
-            ) : (
-              v.label
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Top-Right Swipe-to-Turn toggle + Touch/Interact Hint */}
-      <div className="pointer-events-none absolute top-3 right-3 flex flex-col items-end gap-1.5">
-        {mode !== 'paint' && (
-          <button
-            type="button"
-            onClick={toggleSwipeToTurn}
-            data-testid="swipe-toggle-btn"
-            className={`pointer-events-auto inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-md border shadow-lg transition cursor-pointer ${
-              swipeToTurnEnabled
-                ? 'bg-sky-500/90 border-sky-400 text-white dark:bg-sky-500/25 dark:border-sky-400/60 dark:text-sky-200'
-                : 'bg-white/90 border-slate-300/80 text-slate-600 dark:bg-slate-900/85 dark:border-slate-700/80 dark:text-slate-400'
-            }`}
-          >
-            <Hand className="w-3.5 h-3.5" />
-            <span>{swipeToTurnEnabled ? t.swipeTurnOn : t.swipeTurnOff}</span>
-          </button>
-        )}
-        <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900/70 backdrop-blur border border-slate-300/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
-          {mode === 'paint' ? t.hintPaint : swipeToTurnEnabled ? t.hintSwipe : t.hintRotate}
+      {/* Bottom Quick Camera Snaps */}
+      <div className="pointer-events-none absolute bottom-2 sm:bottom-2.5 inset-x-2 sm:inset-x-2.5 flex justify-center sm:justify-start">
+        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl bg-white/90 dark:bg-slate-900/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/70 shadow-lg">
+          {quickViews.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              onClick={() => requestCameraView(v.id === 'ISO' && mode === 'learn' ? 'LEARN_ISO' : v.id)}
+              title={v.id === 'ISO' ? t.view3DTitle : t.viewFaceTitle(v.id)}
+              className="px-2 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-700 hover:text-slate-950 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700/80 transition cursor-pointer shrink-0"
+            >
+              {v.id === 'ISO' ? (
+                <span className="inline-flex items-center gap-1">
+                  <RotateCcw className="w-3 h-3" />
+                  {v.label}
+                </span>
+              ) : (
+                v.label
+              )}
+            </button>
+          ))}
         </div>
       </div>
     </div>

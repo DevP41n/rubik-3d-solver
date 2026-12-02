@@ -378,7 +378,7 @@ export const TimerPanel: React.FC = () => {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Scramble + Controls Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5">
             <TimerIcon className="w-4 h-4 text-sky-500" />
@@ -432,6 +432,7 @@ export const TimerPanel: React.FC = () => {
           role="button"
           tabIndex={0}
           data-testid="wca-timer-pad"
+          onContextMenu={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             if (e.button !== 0) return;
             if (phaseRef.current === 'running') {
@@ -458,7 +459,7 @@ export const TimerPanel: React.FC = () => {
               setPhaseSync(isInspectingRef.current ? 'inspecting' : 'idle');
             }
           }}
-          className={`select-none rounded-2xl border-2 p-6 text-center transition cursor-pointer outline-none ${
+          className={`touch-none select-none min-h-[144px] sm:min-h-0 flex flex-col items-center justify-center rounded-2xl border-2 py-6 px-4 sm:p-6 text-center transition cursor-pointer outline-none ${
             phase === 'ready'
               ? 'border-emerald-400 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30'
               : phase === 'holding'
@@ -610,7 +611,7 @@ export const TimerPanel: React.FC = () => {
       {/* Solution & Formula Reconstruction Card for Active / Selected Scramble */}
       <div
         data-testid="timer-solver-card"
-        className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3"
+        className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3"
       >
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
@@ -647,7 +648,7 @@ export const TimerPanel: React.FC = () => {
         </div>
 
         {/* 5-Method Selector Pills */}
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-1">
           {SOLVER_METHODS.map((alg) => {
             const active = solverAlgorithm === alg;
             const meta = solversMeta[alg];
@@ -874,7 +875,7 @@ export const TimerPanel: React.FC = () => {
       </div>
 
       {/* Sparkline + Session Solve History */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-2.5">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <Flag className="w-3.5 h-3.5 text-sky-500" />

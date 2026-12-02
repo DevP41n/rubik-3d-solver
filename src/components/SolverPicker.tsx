@@ -30,7 +30,7 @@ export const SolverPicker: React.FC<SolverPickerProps> = ({ onSelect }) => {
                 setSolverAlgorithm(id);
                 onSelect?.(id);
               }}
-              className={`flex flex-col items-start px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
+              className={`flex flex-col items-start px-2.5 py-2 rounded-xl border text-left transition cursor-pointer last:col-span-2 sm:last:col-span-1 ${
                 isSelected
                   ? 'bg-sky-50 border-sky-500 ring-2 ring-sky-400/25 dark:bg-sky-500/15 dark:border-sky-400'
                   : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-950/70 dark:border-slate-800 dark:hover:border-slate-600'

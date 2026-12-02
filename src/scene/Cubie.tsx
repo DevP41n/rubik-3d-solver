@@ -204,10 +204,11 @@ const StickerMesh: React.FC<StickerMeshProps> = ({
     const dx = e.clientX - pointerDownPos.current.x;
     const dy = e.clientY - pointerDownPos.current.y;
     pointerDownPos.current = null;
-    // Only count as click/tap if drag distance < 5px (touch-safe vs OrbitControls)
-    if (Math.hypot(dx, dy) < 5) {
+    // Allow generous tap slop on touch screens while distinguishing from camera drag
+    if (Math.hypot(dx, dy) < 10) {
       onStickerTap(faceletIndex);
     }
+    setHovered(false);
   };
 
   const showSwipeHover = hovered && canSwipe;
@@ -230,7 +231,7 @@ const StickerMesh: React.FC<StickerMeshProps> = ({
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerOver={(e) => {
-          if (!isPaintMode && !canSwipe) return;
+          if (e.pointerType === 'touch' || (!isPaintMode && !canSwipe)) return;
           e.stopPropagation();
           setHovered(true);
         }}

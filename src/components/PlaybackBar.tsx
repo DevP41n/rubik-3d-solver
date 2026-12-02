@@ -213,7 +213,7 @@ export const PlaybackBar: React.FC = () => {
         </div>
 
         {/* Transport & Speed Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2 pt-1">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -281,7 +281,7 @@ export const PlaybackBar: React.FC = () => {
       </div>
 
       {/* Step Timeline List */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg">
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t.timelineTitle}

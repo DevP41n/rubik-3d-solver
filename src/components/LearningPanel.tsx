@@ -84,7 +84,7 @@ export const LearningPanel: React.FC = () => {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Learning Track Selector (4 Methods) */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-2.5">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             {t.trackSelectTitle}
@@ -104,7 +104,7 @@ export const LearningPanel: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5">
           {LEARNING_TRACKS.map((tr) => {
             const isSelected = tr.id === activeLearningTrack;
             return (
@@ -112,7 +112,7 @@ export const LearningPanel: React.FC = () => {
                 key={tr.id}
                 type="button"
                 onClick={() => selectLearningTrack(tr.id)}
-                className={`flex flex-col items-start px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
+                className={`flex flex-col items-start px-2.5 sm:px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
                   isSelected
                     ? 'bg-sky-50 border-sky-500 ring-2 ring-sky-400/25 dark:bg-sky-500/15 dark:border-sky-400'
                     : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-950/70 dark:border-slate-800 dark:hover:border-slate-600'
@@ -142,8 +142,9 @@ export const LearningPanel: React.FC = () => {
 
         {/* Step selector pills */}
         <div
-          className="grid gap-1.5 pt-1"
-          style={{ gridTemplateColumns: `repeat(${lessons.length}, minmax(0, 1fr))` }}
+          className={`grid gap-1.5 pt-1 ${
+            lessons.length > 4 ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
+          }`}
         >
           {lessons.map((l) => {
             const isActive = l.stepNumber === activeLessonStep;
@@ -195,7 +196,7 @@ export const LearningPanel: React.FC = () => {
       </div>
 
       {/* Lesson Details Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
             {language === 'en' ? trackMeta.nameEn : trackMeta.nameVi}
@@ -223,13 +224,13 @@ export const LearningPanel: React.FC = () => {
               {lesson.algorithms.map((alg) => (
                 <div
                   key={alg.label}
-                  className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 flex items-center justify-between gap-2"
+                  className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="text-xs font-semibold text-slate-900 dark:text-slate-200">
                       {language === 'en' ? alg.labelEn : alg.label}
                     </div>
-                    <div className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 mt-0.5">
+                    <div className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 mt-0.5 break-words">
                       {alg.moves}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -257,7 +258,7 @@ export const LearningPanel: React.FC = () => {
 
             {/* Demo Playback Controls */}
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => runLessonDemo()}
@@ -459,7 +460,7 @@ export const LearningPanel: React.FC = () => {
               <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                 {t.practicePadLabel}
               </div>
-              <div className="grid grid-cols-6 gap-1.5">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-1.5">
                 {FACE_ORDER_PAD.map((face) => {
                   const movesForFace = ALL_MOVES.filter((m) => m[0] === face);
                   return (

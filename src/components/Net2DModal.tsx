@@ -44,18 +44,20 @@ export const Net2DModal: React.FC = () => {
   const errorSet = new Set(validation.highlightedIndices);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-md">
-      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-md">
+      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{t.title}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{t.subtitle}</p>
+        <div className="flex items-center justify-between gap-2 px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-slate-200 dark:border-slate-800">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 truncate">
+              {t.title}
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">{t.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={() => setNetModalOpen(false)}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
             aria-label={t.closeLabel}
           >
             <X className="w-5 h-5" />
@@ -63,9 +65,9 @@ export const Net2DModal: React.FC = () => {
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div className="p-3 sm:p-5 overflow-y-auto space-y-3 sm:space-y-4">
           {/* Palette Strip */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {SOLID_COLORS.map((color) => {
               const meta = COLOR_META[color];
               const colorName = language === 'en' ? meta.nameEn : meta.nameVi;
@@ -117,8 +119,8 @@ export const Net2DModal: React.FC = () => {
           </div>
 
           {/* 4x3 Cross Net Grid */}
-          <div className="flex justify-center overflow-x-auto py-2">
-            <div className="grid grid-cols-4 grid-rows-3 gap-2.5 sm:gap-3">
+          <div className="flex justify-center overflow-x-auto py-1 sm:py-2">
+            <div className="grid grid-cols-4 grid-rows-3 gap-1.5 min-[400px]:gap-2.5 sm:gap-3">
               {FACE_ORDER.map((face, faceIdx) => {
                 const pos = FACE_NET_GRID[face];
                 const offset = faceIdx * 9;
@@ -128,10 +130,10 @@ export const Net2DModal: React.FC = () => {
                     style={{ gridRowStart: pos.row + 1, gridColumnStart: pos.col + 1 }}
                     className="flex flex-col items-center gap-1"
                   >
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {t.faces[face]}
                     </span>
-                    <div className="grid grid-cols-3 gap-1 p-1.5 rounded-xl bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800">
+                    <div className="grid grid-cols-3 gap-0.5 sm:gap-1 p-1 sm:p-1.5 rounded-xl bg-slate-200 dark:bg-slate-950 border border-slate-300 dark:border-slate-800">
                       {Array.from({ length: 9 }).map((_, localIdx) => {
                         const globalIdx = offset + localIdx;
                         const color = cubeState[globalIdx];
@@ -145,7 +147,7 @@ export const Net2DModal: React.FC = () => {
                             type="button"
                             onClick={() => paintSticker(globalIdx)}
                             title={`${face}${localIdx + 1}: ${colorName}`}
-                            className={`relative w-7 h-7 sm:w-9 sm:h-9 rounded-md border transition flex items-center justify-center ${
+                            className={`relative w-[20px] h-[20px] min-[400px]:w-7 min-[400px]:h-7 sm:w-9 sm:h-9 rounded sm:rounded-md border transition flex items-center justify-center ${
                               locked ? 'cursor-not-allowed' : 'cursor-pointer hover:scale-105'
                             } ${
                               hasErr
@@ -186,7 +188,7 @@ export const Net2DModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
           <div className="flex items-center gap-2">
             <button
               type="button"

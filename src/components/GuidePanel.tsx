@@ -206,7 +206,7 @@ export const GuidePanel: React.FC = () => {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Intro & Quick Reset */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
@@ -242,7 +242,7 @@ export const GuidePanel: React.FC = () => {
       </div>
 
       {/* SECTION 1: Formula Decoder with L B R' U L2 */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export const GuidePanel: React.FC = () => {
 
         {/* Active Playback Mini Bar when running a guide sequence */}
         {solutionMoves.length > 0 && (
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 flex items-center justify-between gap-2">
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
               {playbackIndex < solutionMoves.length
                 ? `${isEn ? 'Step' : 'Bước'} ${playbackIndex + 1}/${solutionMoves.length}: ${
@@ -377,7 +377,7 @@ export const GuidePanel: React.FC = () => {
       </div>
 
       {/* SECTION 2: 6 Face Letters (U, D, R, L, F, B) */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
           <Compass className="w-3.5 h-3.5" />
           {isEn ? '1. The 6 Face Letters (U, D, F, B, R, L)' : '1. Ý nghĩa 6 chữ cái mặt xoay (U, D, F, B, R, L)'}
@@ -450,7 +450,7 @@ export const GuidePanel: React.FC = () => {
       </div>
 
       {/* SECTION 3: Direction Rules (No suffix, ', 2) */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-2.5">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-2.5">
         <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
           <HelpCircle className="w-3.5 h-3.5" />
           {isEn
@@ -494,7 +494,7 @@ export const GuidePanel: React.FC = () => {
       </div>
 
       {/* SECTION 4: Cube Anatomy & Glossary */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
           <Layers className="w-3.5 h-3.5" />
           {isEn ? '3. Cube Anatomy & Common Terms' : '3. Cấu tạo 26 viên & Thuật ngữ thường gặp'}

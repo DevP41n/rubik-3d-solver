@@ -45,3 +45,29 @@ html:not(.dark) ::-webkit-scrollbar-track {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.85);
 }
+
+/* Mobile touch & safe-area polish */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

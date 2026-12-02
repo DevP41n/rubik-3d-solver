@@ -65,14 +65,14 @@ export const SolverComparisonModal: React.FC<SolverComparisonModalProps> = ({ is
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 dark:bg-slate-950/80 backdrop-blur-sm p-3 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 dark:bg-slate-950/80 backdrop-blur-sm p-2.5 sm:p-6"
       role="dialog"
       aria-modal="true"
       data-testid="benchmark-modal"
     >
-      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
         {/* Modal Header */}
-        <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div className="px-3.5 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-start gap-2.5">
             <BarChart3 className="w-5 h-5 text-sky-500 shrink-0 mt-0.5" />
             <div>

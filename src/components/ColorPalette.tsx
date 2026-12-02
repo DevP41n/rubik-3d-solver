@@ -129,7 +129,7 @@ export const ColorPalette: React.FC = () => {
       {paintWizardActive ? (
         <div
           data-testid="paint-wizard-card"
-          className="rounded-2xl bg-white dark:bg-slate-900/95 border-2 border-sky-400/70 dark:border-sky-500/60 p-4 shadow-md dark:shadow-xl space-y-3.5 transition-colors"
+          className="rounded-2xl bg-white dark:bg-slate-900/95 border-2 border-sky-400/70 dark:border-sky-500/60 p-3 sm:p-4 shadow-md dark:shadow-xl space-y-3 sm:space-y-3.5 transition-colors"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -250,7 +250,7 @@ export const ColorPalette: React.FC = () => {
               <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300">
                 {t.wizardTapColor}
               </p>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                 {SOLID_COLORS.map((color, idx) => {
                   const meta = COLOR_META[color];
                   const colorLabel = language === 'en' ? meta.nameEn : meta.nameVi;
@@ -316,7 +316,7 @@ export const ColorPalette: React.FC = () => {
         </div>
       ) : (
         /* Color Picker Card with Flexible 2-Tab Switcher (Free 3D vs Center-Color 6 Faces) */
-        <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg transition-colors">
+        <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg transition-colors">
         <div className="flex items-center justify-between mb-3 gap-2">
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t.title}</h2>
@@ -345,32 +345,32 @@ export const ColorPalette: React.FC = () => {
             type="button"
             data-testid="paint-tab-3d"
             onClick={() => handleSelectPaintTab('3d')}
-            className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               paintTab === '3d'
                 ? 'bg-white text-sky-700 shadow-sm dark:bg-sky-500 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
-            <Box className="w-3.5 h-3.5" />
-            {t.tabFree3D}
+            <Box className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t.tabFree3D}</span>
           </button>
           <button
             type="button"
             data-testid="paint-tab-center"
             onClick={() => handleSelectPaintTab('center')}
-            className={`inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 py-1.5 px-1.5 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap transition cursor-pointer ${
               paintTab === 'center'
                 ? 'bg-white text-sky-700 shadow-sm dark:bg-sky-500 dark:text-slate-950'
                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
             }`}
           >
-            <Grid3x3 className="w-3.5 h-3.5" />
-            {t.tabByCenter}
+            <Grid3x3 className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{t.tabByCenter}</span>
           </button>
         </div>
 
         {paintTab === '3d' ? (
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {SOLID_COLORS.map((color, idx) => {
               const meta = COLOR_META[color];
               const colorLabel = language === 'en' ? meta.nameEn : meta.nameVi;
@@ -388,15 +388,15 @@ export const ColorPalette: React.FC = () => {
                   key={color}
                   type="button"
                   onClick={() => setSelectedColor(color)}
-                  className={`group relative flex items-center justify-between gap-2 p-2.5 rounded-xl border transition cursor-pointer ${
+                  className={`group relative flex items-center justify-between gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-xl border transition cursor-pointer ${
                     isSelected
                       ? 'bg-sky-50/70 border-sky-500 ring-2 ring-sky-400/30 shadow-sm dark:bg-slate-800 dark:border-sky-400'
                       : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-950/60 dark:border-slate-800 dark:hover:border-slate-600'
                   }`}
                 >
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <span
-                      className="w-6 h-6 rounded-lg shrink-0 shadow-inner border border-slate-400/70 dark:border-black/30"
+                      className="w-5 h-5 sm:w-6 sm:h-6 rounded-lg shrink-0 shadow-inner border border-slate-400/70 dark:border-black/30"
                       style={{ backgroundColor: meta.hex }}
                     />
                     <div className="text-left min-w-0">
@@ -408,7 +408,7 @@ export const ColorPalette: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md border ${badgeStyle}`}>
+                  <span className={`text-[10px] sm:text-[11px] font-bold px-1 sm:px-1.5 py-0.5 rounded-md border shrink-0 ${badgeStyle}`}>
                     {count}/9
                   </span>
                 </button>
@@ -664,7 +664,7 @@ export const ColorPalette: React.FC = () => {
         </button>
 
         {/* Quick Actions */}
-        <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+        <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           <button
             type="button"
             onClick={undoPaint}
@@ -742,7 +742,7 @@ export const ColorPalette: React.FC = () => {
       </div>
 
       {/* 5-Method Solve Selector & CTA */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
         <div className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
           {t.algorithmLabel}
         </div>
@@ -774,7 +774,7 @@ export const ColorPalette: React.FC = () => {
         </button>
 
         {showMovePad && (
-          <div className="p-3 pt-1 grid grid-cols-6 gap-1.5 border-t border-slate-200 dark:border-slate-800/80">
+          <div className="p-3 pt-1.5 grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-1.5 border-t border-slate-200 dark:border-slate-800/80">
             {FACE_ORDER_PAD.map((face) => {
               const movesForFace = ALL_MOVES.filter((m) => m[0] === face);
               return (
@@ -784,7 +784,7 @@ export const ColorPalette: React.FC = () => {
                       key={m}
                       type="button"
                       onClick={() => enqueueManualMove(m)}
-                      className="py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-sky-100 hover:text-sky-700 border border-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-sky-500/20 dark:hover:text-sky-300 dark:border-slate-700/80 dark:text-slate-200 transition cursor-pointer"
+                      className="py-2 sm:py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-sky-100 hover:text-sky-700 border border-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-sky-500/20 dark:hover:text-sky-300 dark:border-slate-700/80 dark:text-slate-200 transition cursor-pointer"
                     >
                       {m}
                     </button>
