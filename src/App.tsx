@@ -63,6 +63,7 @@ export const App: React.FC = () => {
   const soundEnabled = useCubeStore((s) => s.soundEnabled);
   const paintWizardActive = useCubeStore((s) => s.paintWizardActive);
   const paintWizardStep = useCubeStore((s) => s.paintWizardStep);
+  const isCubeFullscreen = useCubeStore((s) => s.isCubeFullscreen);
 
   const initSolverWorker = useCubeStore((s) => s.initSolverWorker);
   const setMode = useCubeStore((s) => s.setMode);
@@ -77,6 +78,7 @@ export const App: React.FC = () => {
   const toggleLanguage = useCubeStore((s) => s.toggleLanguage);
   const toggleTheme = useCubeStore((s) => s.toggleTheme);
   const toggleSound = useCubeStore((s) => s.toggleSound);
+  const setCubeFullscreen = useCubeStore((s) => s.setCubeFullscreen);
 
   const [isMobileCubePinned, setIsMobileCubePinned] = useState(true);
   const [isMobileCubeCollapsed, setIsMobileCubeCollapsed] = useState(false);
@@ -91,10 +93,26 @@ export const App: React.FC = () => {
     document.documentElement.lang = language;
   }, [language]);
 
+  // Lock background page scroll while 3D fullscreen overlay is open
+  useEffect(() => {
+    if (!isCubeFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isCubeFullscreen]);
+
   // Keyboard shortcuts across Paint, Solve, and Learn modes
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      if (e.key === 'Escape' && isCubeFullscreen) {
+        e.preventDefault();
+        setCubeFullscreen(false);
         return;
       }
 
@@ -156,8 +174,10 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     mode,
+    isCubeFullscreen,
     paintWizardActive,
     paintWizardStep,
+    setCubeFullscreen,
     setSelectedColor,
     paintWizardAssignColor,
     paintWizardSetStep,
@@ -289,18 +309,26 @@ export const App: React.FC = () => {
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-2 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-start">
         {/* 3D Interactive Cube Viewport */}
         <section
-          className={`lg:col-span-7 xl:col-span-7 flex flex-col gap-1.5 ${
-            isMobileCubePinned && !isMobileCubeCollapsed
-              ? 'sticky top-[49px] sm:top-[58px] z-20 -mx-3 px-3 pt-1 pb-1.5 bg-slate-100/95 dark:bg-slate-950/95 backdrop-blur-sm sm:mx-0 sm:px-0 lg:bg-transparent lg:backdrop-blur-none lg:p-0'
-              : ''
-          } lg:h-[calc(100vh-110px)] lg:sticky lg:top-[76px]`}
+          className={
+            isCubeFullscreen
+              ? 'fixed inset-0 z-50 h-dvh w-screen bg-slate-100 dark:bg-slate-950 p-2 sm:p-4 pb-safe flex flex-col'
+              : `lg:col-span-7 xl:col-span-7 flex flex-col gap-1.5 ${
+                  isMobileCubePinned && !isMobileCubeCollapsed
+                    ? 'sticky top-[49px] sm:top-[58px] z-20 -mx-3 px-3 pt-1 pb-1.5 bg-slate-100/95 dark:bg-slate-950/95 backdrop-blur-sm sm:mx-0 sm:px-0 lg:bg-transparent lg:backdrop-blur-none lg:p-0'
+                    : ''
+                } lg:h-[calc(100vh-110px)] lg:sticky lg:top-[76px]`
+          }
         >
           <div
-            className={`w-full ${
-              isMobileCubeCollapsed
-                ? 'h-0 overflow-hidden opacity-0 pointer-events-none lg:h-full lg:opacity-100 lg:pointer-events-auto'
-                : 'h-[248px] sm:h-[340px] lg:h-full'
-            }`}
+            className={
+              isCubeFullscreen
+                ? 'w-full flex-1 min-h-0 h-full'
+                : `w-full ${
+                    isMobileCubeCollapsed
+                      ? 'h-0 overflow-hidden opacity-0 pointer-events-none lg:h-full lg:opacity-100 lg:pointer-events-auto'
+                      : 'h-[248px] sm:h-[340px] lg:h-full'
+                  }`
+            }
           >
             <Suspense fallback={<SceneSkeleton />}>
               <RubikScene />
@@ -308,7 +336,8 @@ export const App: React.FC = () => {
           </div>
 
           {/* Mobile 3D Viewport Controls (Pin / Collapse) */}
-          <div className="flex lg:hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm text-[11px]">
+          {!isCubeFullscreen && (
+            <div className="flex lg:hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm text-[11px]">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 truncate">
               <Box className="w-3.5 h-3.5 text-sky-500 shrink-0" />
               <span className="truncate">{t.mobileViewport.previewLabel}</span>
@@ -349,6 +378,7 @@ export const App: React.FC = () => {
               </button>
             </div>
           </div>
+          )}
         </section>
 
         {/* Right Control Column */}

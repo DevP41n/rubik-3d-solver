@@ -86,6 +86,7 @@ interface CubeStoreState {
   soundEnabled: boolean;
   swipeToTurnEnabled: boolean;
   isSwipingCube: boolean;
+  isCubeFullscreen: boolean;
 
   // Core cube state
   cubeState: CubeState;
@@ -191,6 +192,8 @@ interface CubeStoreState {
   toggleSound: () => void;
   toggleSwipeToTurn: () => void;
   setIsSwipingCube: (active: boolean) => void;
+  setCubeFullscreen: (fullscreen: boolean) => void;
+  toggleCubeFullscreen: () => void;
 
   startPaintWizard: () => void;
   stopPaintWizard: () => void;
@@ -307,6 +310,7 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
     soundEnabled: initialSound,
     swipeToTurnEnabled: true,
     isSwipingCube: false,
+    isCubeFullscreen: false,
 
     cubeState: initialCube,
     mode: 'paint',
@@ -400,6 +404,10 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
     toggleSwipeToTurn: () => set((s) => ({ swipeToTurnEnabled: !s.swipeToTurnEnabled, isSwipingCube: false })),
 
     setIsSwipingCube: (active) => set({ isSwipingCube: active }),
+
+    setCubeFullscreen: (fullscreen) => set({ isCubeFullscreen: fullscreen }),
+
+    toggleCubeFullscreen: () => set((s) => ({ isCubeFullscreen: !s.isCubeFullscreen })),
 
     setMode: (mode) => {
       const current = get();

@@ -76,6 +76,11 @@ export const UI_TEXT = {
       hintSwipe: 'Vuốt trên ô màu để xoay mặt • Kéo nền/tâm để xoay góc nhìn',
       swipeTurnOn: 'Vuốt 3D để xoay',
       swipeTurnOff: 'Chỉ xoay góc nhìn',
+      enterFullscreen: 'Toàn màn hình',
+      exitFullscreen: 'Thu nhỏ',
+      fullscreenTitle: 'Mở rộng Rubik 3D toàn màn hình (khỏi bị vướng)',
+      exitFullscreenTitle: 'Thoát chế độ toàn màn hình (Esc)',
+      fullscreenEscHint: 'Nhấn Esc để thoát',
     },
 
     palette: {
@@ -332,6 +337,11 @@ export const UI_TEXT = {
       hintSwipe: 'Swipe a sticker to turn face • Drag background/center to orbit',
       swipeTurnOn: '3D Swipe-to-Turn',
       swipeTurnOff: 'Orbit Only',
+      enterFullscreen: 'Full Screen',
+      exitFullscreen: 'Exit Full Screen',
+      fullscreenTitle: 'Expand 3D cube to full screen',
+      exitFullscreenTitle: 'Exit full screen (Esc)',
+      fullscreenEscHint: 'Press Esc to exit',
     },
 
     palette: {
