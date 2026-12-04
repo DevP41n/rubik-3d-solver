@@ -84,408 +84,419 @@ export const LearningPanel: React.FC = () => {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Learning Track Selector (4 Methods) */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-            {t.trackSelectTitle}
-          </h2>
-          <button
-            type="button"
-            onClick={toggleFocusMode}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-semibold border transition cursor-pointer shrink-0 ${
-              focusMode
-                ? 'bg-indigo-50 border-indigo-300 text-indigo-700 dark:bg-indigo-500/20 dark:border-indigo-400/50 dark:text-indigo-200'
-                : 'bg-slate-100 border-slate-300 text-slate-600 dark:bg-slate-950 dark:border-slate-700 dark:text-slate-400'
-            }`}
-            title={t.focusTitle}
-          >
-            {focusMode ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            Focus Mode
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5">
-          {LEARNING_TRACKS.map((tr) => {
-            const isSelected = tr.id === activeLearningTrack;
-            return (
-              <button
-                key={tr.id}
-                type="button"
-                onClick={() => selectLearningTrack(tr.id)}
-                className={`flex flex-col items-start px-2.5 sm:px-3 py-2 rounded-xl border text-left transition cursor-pointer ${
-                  isSelected
-                    ? 'bg-sky-50 border-sky-500 ring-2 ring-sky-400/25 dark:bg-sky-500/15 dark:border-sky-400'
-                    : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-950/70 dark:border-slate-800 dark:hover:border-slate-600'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full gap-1">
-                  <span
-                    className={`text-xs font-bold truncate ${
-                      isSelected
-                        ? 'text-sky-700 dark:text-sky-300'
-                        : 'text-slate-800 dark:text-slate-200'
-                    }`}
-                  >
-                    {language === 'en' ? tr.nameEn : tr.nameVi}
-                  </span>
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                    {language === 'en' ? tr.badgeEn : tr.badgeVi}
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
-                  {language === 'en' ? tr.descEn : tr.descVi}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Step selector pills */}
-        <div
-          className={`grid gap-1.5 pt-1 ${
-            lessons.length > 4 ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
-          }`}
-        >
-          {lessons.map((l) => {
-            const isActive = l.stepNumber === activeLessonStep;
-            return (
-              <button
-                key={l.stepNumber}
-                type="button"
-                onClick={() => selectLessonStep(l.stepNumber)}
-                className={`py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                  isActive
-                    ? 'bg-sky-500 text-white dark:text-slate-950 border-sky-400 shadow'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800 dark:hover:border-slate-600'
-                }`}
-              >
-                {t.stepPrefix}
-                {l.stepNumber}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Sub-mode Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={() => setLearnSubMode('demo')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              learnSubMode === 'demo'
-                ? 'bg-white text-sky-700 shadow-sm dark:bg-slate-800 dark:text-sky-300'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
-            {t.demoTab}
-          </button>
-          <button
-            type="button"
-            onClick={() => setLearnSubMode('practice')}
-            className={`inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              learnSubMode === 'practice'
-                ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-800 dark:text-emerald-300'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <Dumbbell className="w-3.5 h-3.5" />
-            {t.practiceTab}
-          </button>
-        </div>
-      </div>
-
-      {/* Lesson Details Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-            {language === 'en' ? trackMeta.nameEn : trackMeta.nameVi}
+      <div className="studio-card divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
+        <div className="p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-zinc-950 dark:text-zinc-50">
+              {t.trackSelectTitle}
+            </h2>
+            <button
+              type="button"
+              onClick={toggleFocusMode}
+              className={`btn-tactile inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer shrink-0 ${
+                focusMode
+                  ? 'bg-[#0066FF]/10 border-[#0066FF]/40 text-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-400'
+                  : 'bg-zinc-100 border-zinc-200 text-zinc-600 dark:bg-[#0D0F12] dark:border-zinc-800 dark:text-zinc-400'
+              }`}
+              title={t.focusTitle}
+            >
+              {focusMode ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+              Focus Mode
+            </button>
           </div>
-          <h3 className="text-sm font-bold text-sky-700 dark:text-sky-300">{lessonTitle}</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{lessonSubtitle}</p>
-        </div>
 
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800/80 p-3 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
-          <span className="font-bold text-emerald-700 dark:text-emerald-300">{t.goalLabel}</span>
-          {lessonGoal}
-        </div>
-
-        {learnSubMode === 'demo' ? (
-          <>
-            <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-              {lessonExplanation}
-            </p>
-
-            {/* Key Algorithms */}
-            <div className="space-y-2">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {t.keyAlgorithms}
-              </div>
-              {lesson.algorithms.map((alg) => (
-                <div
-                  key={alg.label}
-                  className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-slate-900 dark:text-slate-200">
-                      {language === 'en' ? alg.labelEn : alg.label}
-                    </div>
-                    <div className="font-mono text-xs font-bold text-amber-700 dark:text-amber-300 mt-0.5 break-words">
-                      {alg.moves}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {language === 'en' ? alg.noteEn : alg.note}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => runLessonDemo(parseMoveSequence(alg.moves))}
-                    className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 dark:bg-sky-500/15 dark:hover:bg-sky-500/25 dark:border-sky-500/30 dark:text-sky-300 transition cursor-pointer"
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    {t.tryAlg}
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            {/* Tips */}
-            <ul className="space-y-1 text-[11px] text-slate-600 dark:text-slate-400 list-disc list-inside">
-              {lessonTips.map((tip, i) => (
-                <li key={i}>{tip}</li>
-              ))}
-            </ul>
-
-            {/* Demo Playback Controls */}
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5">
+            {LEARNING_TRACKS.map((tr) => {
+              const isSelected = tr.id === activeLearningTrack;
+              return (
                 <button
+                  key={tr.id}
                   type="button"
-                  onClick={() => runLessonDemo()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white shadow transition cursor-pointer"
+                  onClick={() => selectLearningTrack(tr.id)}
+                  className={`btn-tactile flex flex-col items-start px-2.5 sm:px-3 py-2 rounded-lg border text-left cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#0066FF]/8 border-[#0066FF] dark:bg-blue-500/12 dark:border-blue-500'
+                      : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:hover:border-zinc-700'
+                  }`}
                 >
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  {t.watchDemo(activeLessonStep)}
-                </button>
-
-                <div className="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800">
-                  {SPEEDS.map((sp) => (
-                    <button
-                      key={sp}
-                      type="button"
-                      onClick={() => setPlaybackSpeed(sp)}
-                      className={`px-2 py-0.5 rounded-lg text-[11px] font-bold cursor-pointer ${
-                        playbackSpeed === sp
-                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                  <div className="flex items-center justify-between w-full gap-1">
+                    <span
+                      className={`text-xs font-bold truncate ${
+                        isSelected
+                          ? 'text-[#0066FF] dark:text-blue-400'
+                          : 'text-zinc-900 dark:text-zinc-100'
                       }`}
                     >
-                      x{sp.toFixed(1)}
-                    </button>
-                  ))}
+                      {language === 'en' ? tr.nameEn : tr.nameVi}
+                    </span>
+                    <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0">
+                      {language === 'en' ? tr.badgeEn : tr.badgeVi}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-1 mt-0.5">
+                    {language === 'en' ? tr.descEn : tr.descVi}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Step selector pills */}
+          <div
+            className={`grid gap-1.5 pt-1 ${
+              lessons.length > 4 ? 'grid-cols-4 sm:grid-cols-7' : 'grid-cols-2 sm:grid-cols-4'
+            }`}
+          >
+            {lessons.map((l) => {
+              const isActive = l.stepNumber === activeLessonStep;
+              return (
+                <button
+                  key={l.stepNumber}
+                  type="button"
+                  onClick={() => selectLessonStep(l.stepNumber)}
+                  className={`btn-tactile py-2 rounded-lg font-mono text-xs font-bold border cursor-pointer ${
+                    isActive
+                      ? 'bg-[#0066FF] text-white border-[#0066FF]'
+                      : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:border-zinc-300 dark:bg-[#0D0F12] dark:text-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700'
+                  }`}
+                >
+                  {t.stepPrefix}
+                  {l.stepNumber}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Sub-mode Switcher */}
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#0D0F12] border border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setLearnSubMode('demo')}
+              className={`btn-tactile inline-flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-semibold cursor-pointer ${
+                learnSubMode === 'demo'
+                  ? 'bg-white text-zinc-950 border border-zinc-200 dark:bg-zinc-800 dark:text-white dark:border-zinc-700'
+                  : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              {t.demoTab}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLearnSubMode('practice')}
+              className={`btn-tactile inline-flex items-center justify-center gap-1.5 py-2 rounded-md text-xs font-semibold cursor-pointer ${
+                learnSubMode === 'practice'
+                  ? 'bg-white text-emerald-700 border border-zinc-200 dark:bg-zinc-800 dark:text-emerald-400 dark:border-zinc-700'
+                  : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              <Dumbbell className="w-3.5 h-3.5" />
+              {t.practiceTab}
+            </button>
+          </div>
+        </div>
+
+        {/* Lesson Details Section */}
+        <div className="p-3.5 sm:p-4 space-y-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              {language === 'en' ? trackMeta.nameEn : trackMeta.nameVi}
+            </div>
+            <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-50 mt-0.5">{lessonTitle}</h3>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{lessonSubtitle}</p>
+          </div>
+
+          <div className="studio-inset p-3 text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">
+            <span className="font-bold text-emerald-700 dark:text-emerald-400">{t.goalLabel}</span>
+            {lessonGoal}
+          </div>
+
+          {learnSubMode === 'demo' ? (
+            <>
+              <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                {lessonExplanation}
+              </p>
+
+              {/* Key Algorithms */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  {t.keyAlgorithms}
                 </div>
+                {lesson.algorithms.map((alg) => (
+                  <div
+                    key={alg.label}
+                    className="studio-inset p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        {language === 'en' ? alg.labelEn : alg.label}
+                      </div>
+                      <div className="font-mono text-xs font-bold text-[#0066FF] dark:text-blue-400 mt-0.5 break-words">
+                        {alg.moves}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {language === 'en' ? alg.noteEn : alg.note}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => runLessonDemo(parseMoveSequence(alg.moves))}
+                      className="btn-tactile shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-900 dark:bg-[#181B21] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 fill-current text-[#0066FF] dark:text-blue-400" />
+                      {t.tryAlg}
+                    </button>
+                  </div>
+                ))}
               </div>
 
-              {solutionMoves.length > 0 && (
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800 p-2.5 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
-                      {playbackIndex < solutionMoves.length
-                        ? t.demoStepStatus(
-                            playbackIndex + 1,
-                            solutionMoves.length,
-                            solutionMoves[playbackIndex],
-                          )
-                        : t.demoFinished}
-                    </span>
-                    <div className="flex items-center gap-1">
+              {/* Tips */}
+              <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400 list-disc list-inside leading-relaxed">
+                {lessonTips.map((tip, i) => (
+                  <li key={i}>{tip}</li>
+                ))}
+              </ul>
+
+              {/* Demo Playback Controls */}
+              <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => runLessonDemo()}
+                    className="btn-tactile inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0066FF] hover:bg-[#1D74FF] text-white cursor-pointer"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                    {t.watchDemo(activeLessonStep)}
+                  </button>
+
+                  <div className="inline-flex items-center rounded-lg bg-zinc-100 dark:bg-[#0D0F12] p-1 border border-zinc-200 dark:border-zinc-800">
+                    {SPEEDS.map((sp) => (
                       <button
+                        key={sp}
                         type="button"
-                        onClick={() => jumpToStep(0)}
-                        className="p-1.5 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-transparent dark:text-slate-300 cursor-pointer"
-                        title={tp.toStart}
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={stepBackward}
-                        disabled={playbackIndex === 0 || !!activeAnimation}
-                        className="p-1.5 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-transparent dark:text-slate-300 cursor-pointer"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={togglePlay}
-                        className="p-1.5 rounded-lg bg-sky-500 text-white dark:text-slate-950 cursor-pointer"
-                      >
-                        {isPlaying ? (
-                          <Pause className="w-3.5 h-3.5 fill-current" />
-                        ) : (
-                          <Play className="w-3.5 h-3.5 fill-current" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={stepForward}
-                        disabled={playbackIndex >= solutionMoves.length || !!activeAnimation}
-                        className="p-1.5 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-transparent dark:text-slate-300 cursor-pointer"
-                      >
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {solutionMoves.map((m, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => jumpToStep(idx)}
-                        className={`px-1.5 py-0.5 rounded text-[11px] font-bold border cursor-pointer ${
-                          idx === playbackIndex
-                            ? 'bg-sky-500 text-white dark:text-slate-950 border-sky-400'
-                            : idx < playbackIndex
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                            : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-800'
+                        onClick={() => setPlaybackSpeed(sp)}
+                        className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold cursor-pointer ${
+                          playbackSpeed === sp
+                            ? 'bg-white text-zinc-950 dark:bg-zinc-800 dark:text-white'
+                            : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                         }`}
                       >
-                        {m}
+                        x{sp.toFixed(1)}
                       </button>
                     ))}
                   </div>
                 </div>
-              )}
-            </div>
-          </>
-        ) : (
-          /* Practice Sub-Mode */
-          <div className="space-y-3">
-            {stepPassed ? (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/50 dark:border-emerald-500/45 p-3 space-y-2">
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-bold text-emerald-900 dark:text-emerald-200">
-                      {t.passedTitle(activeLessonStep)}
-                    </p>
-                    <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
-                      {t.passedDesc(practiceMovesUsed)}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => resetPracticeExercise(true)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-transparent dark:text-slate-200 cursor-pointer"
-                  >
-                    {t.newExercise}
-                  </button>
-                  {activeLessonStep < lessons.length && (
-                    <button
-                      type="button"
-                      onClick={() => selectLessonStep(activeLessonStep + 1)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-white dark:text-slate-950 cursor-pointer"
-                    >
-                      {t.nextLesson(activeLessonStep + 1)}
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : prevStepBroken ? (
-              <div className="rounded-xl bg-amber-50 border border-amber-200 dark:bg-amber-950/45 dark:border-amber-500/40 p-3 flex items-start gap-2.5">
-                <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                    {t.brokenPriorTitle(activeLessonStep - 1)}
-                  </p>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-200/80 mt-0.5">
-                    {t.brokenPriorDesc}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 px-3 py-2 flex items-center justify-between text-xs">
-                <span className="text-slate-700 dark:text-slate-300">
-                  {t.movesUsedLabel}{' '}
-                  <strong className="text-sky-600 dark:text-sky-300">{practiceMovesUsed}</strong>
-                </span>
-                <span className="text-slate-500 dark:text-slate-400">{t.autoCheckLabel}</span>
-              </div>
-            )}
 
-            {/* Hint Display */}
-            {practiceHintMove && !stepPassed && (
-              <div className="rounded-xl bg-indigo-50 border border-indigo-200 dark:bg-indigo-950/40 dark:border-indigo-500/40 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                <span className="text-indigo-900 dark:text-indigo-200">
-                  {t.hintPrefix} <strong className="font-black">{practiceHintMove}</strong> —{' '}
-                  {getMoveDescription(practiceHintMove as Move, language)}
-                </span>
-              </div>
-            )}
-
-            {/* Practice Actions */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={requestPracticeHint}
-                disabled={stepPassed}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 disabled:opacity-40 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:border-indigo-500/35 dark:text-indigo-200 transition cursor-pointer"
-              >
-                <Lightbulb className="w-3.5 h-3.5" />
-                {t.hintBtn}
-              </button>
-              <button
-                type="button"
-                onClick={() => resetPracticeExercise(false)}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                {t.retryBtn}
-              </button>
-              <button
-                type="button"
-                onClick={() => resetPracticeExercise(true)}
-                className="inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                {t.newPuzzleBtn}
-              </button>
-            </div>
-
-            {/* 18-Move Practice Pad */}
-            <div>
-              <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
-                {t.practicePadLabel}
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-1.5">
-                {FACE_ORDER_PAD.map((face) => {
-                  const movesForFace = ALL_MOVES.filter((m) => m[0] === face);
-                  return (
-                    <div key={face} className="flex flex-col gap-1">
-                      {movesForFace.map((m) => (
+                {solutionMoves.length > 0 && (
+                  <div className="studio-inset p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-xs font-mono font-semibold text-[#0066FF] dark:text-blue-400">
+                        {playbackIndex < solutionMoves.length
+                          ? t.demoStepStatus(
+                              playbackIndex + 1,
+                              solutionMoves.length,
+                              solutionMoves[playbackIndex],
+                            )
+                          : t.demoFinished}
+                      </span>
+                      <div className="flex items-center gap-1">
                         <button
-                          key={m}
                           type="button"
-                          onClick={() => enqueueManualMove(m)}
-                          className={`py-2 rounded-lg text-xs font-bold border transition cursor-pointer ${
-                            practiceHintMove === m
-                              ? 'bg-indigo-500 text-white border-indigo-400 ring-2 ring-indigo-400/50'
-                              : 'bg-slate-50 hover:bg-sky-100 hover:text-sky-700 border-slate-200 text-slate-800 dark:bg-slate-950 dark:hover:bg-sky-500/20 dark:hover:text-sky-300 dark:border-slate-800 dark:text-slate-200'
+                          onClick={() => jumpToStep(0)}
+                          className="btn-tactile p-1.5 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                          title={tp.toStart}
+                          aria-label={tp.toStart}
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={stepBackward}
+                          disabled={playbackIndex === 0 || !!activeAnimation}
+                          aria-label={tp.prevStep}
+                          className="btn-tactile p-1.5 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={togglePlay}
+                          aria-label={isPlaying ? tp.pause : tp.play}
+                          className="btn-tactile p-1.5 rounded-md bg-[#0066FF] hover:bg-[#1D74FF] text-white cursor-pointer"
+                        >
+                          {isPlaying ? (
+                            <Pause className="w-3.5 h-3.5 fill-current" />
+                          ) : (
+                            <Play className="w-3.5 h-3.5 fill-current" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={stepForward}
+                          disabled={playbackIndex >= solutionMoves.length || !!activeAnimation}
+                          aria-label={tp.nextStep}
+                          className="btn-tactile p-1.5 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {solutionMoves.map((m, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => jumpToStep(idx)}
+                          className={`px-1.5 py-0.5 rounded font-mono text-[11px] font-bold border cursor-pointer ${
+                            idx === playbackIndex
+                              ? 'bg-[#0066FF] text-white border-[#0066FF]'
+                              : idx < playbackIndex
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
+                              : 'bg-white text-zinc-600 border-zinc-200 dark:bg-[#111317] dark:text-zinc-400 dark:border-zinc-800'
                           }`}
                         >
                           {m}
                         </button>
                       ))}
                     </div>
-                  );
-                })}
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            /* Practice Sub-Mode */
+            <div className="space-y-3">
+              {stepPassed ? (
+                <div className="rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/35 dark:border-emerald-500/40 p-3 space-y-2">
+                  <div className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-bold text-emerald-950 dark:text-emerald-200">
+                        {t.passedTitle(activeLessonStep)}
+                      </p>
+                      <p className="text-xs text-emerald-700 dark:text-emerald-300/80 mt-0.5">
+                        {t.passedDesc(practiceMovesUsed)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => resetPracticeExercise(true)}
+                      className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
+                    >
+                      {t.newExercise}
+                    </button>
+                    {activeLessonStep < lessons.length && (
+                      <button
+                        type="button"
+                        onClick={() => selectLessonStep(activeLessonStep + 1)}
+                        className="btn-tactile inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                      >
+                        {t.nextLesson(activeLessonStep + 1)}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : prevStepBroken ? (
+                <div className="rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-950/35 dark:border-amber-500/40 p-3 flex items-start gap-2.5">
+                  <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-bold text-amber-950 dark:text-amber-200">
+                      {t.brokenPriorTitle(activeLessonStep - 1)}
+                    </p>
+                    <p className="text-[11px] text-amber-700 dark:text-amber-200/80 mt-0.5">
+                      {t.brokenPriorDesc}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="studio-inset px-3 py-2 flex items-center justify-between text-xs">
+                  <span className="text-zinc-700 dark:text-zinc-300">
+                    {t.movesUsedLabel}{' '}
+                    <strong className="font-mono text-[#0066FF] dark:text-blue-400 tabular-nums">
+                      {practiceMovesUsed}
+                    </strong>
+                  </span>
+                  <span className="text-zinc-500 dark:text-zinc-400">{t.autoCheckLabel}</span>
+                </div>
+              )}
+
+              {/* Hint Display */}
+              {practiceHintMove && !stepPassed && (
+                <div className="rounded-lg bg-[#0066FF]/8 border border-[#0066FF]/30 dark:bg-blue-500/12 dark:border-blue-500/35 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                  <span className="text-zinc-900 dark:text-zinc-100">
+                    {t.hintPrefix}{' '}
+                    <strong className="font-mono font-black text-[#0066FF] dark:text-blue-400">
+                      {practiceHintMove}
+                    </strong>{' '}
+                    — {getMoveDescription(practiceHintMove as Move, language)}
+                  </span>
+                </div>
+              )}
+
+              {/* Practice Actions */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={requestPracticeHint}
+                  disabled={stepPassed}
+                  className="btn-tactile inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold bg-[#0066FF]/10 hover:bg-[#0066FF]/15 border border-[#0066FF]/30 text-[#0066FF] disabled:opacity-40 dark:bg-blue-500/15 dark:hover:bg-blue-500/20 dark:border-blue-500/35 dark:text-blue-300 cursor-pointer"
+                >
+                  <Lightbulb className="w-3.5 h-3.5" />
+                  {t.hintBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resetPracticeExercise(false)}
+                  className="btn-tactile inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {t.retryBtn}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => resetPracticeExercise(true)}
+                  className="btn-tactile inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {t.newPuzzleBtn}
+                </button>
+              </div>
+
+              {/* 18-Move Practice Pad */}
+              <div>
+                <div className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 mb-1.5">
+                  {t.practicePadLabel}
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-1.5">
+                  {FACE_ORDER_PAD.map((face) => {
+                    const movesForFace = ALL_MOVES.filter((m) => m[0] === face);
+                    return (
+                      <div key={face} className="flex flex-col gap-1">
+                        {movesForFace.map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => enqueueManualMove(m)}
+                            className={`btn-tactile py-2 rounded-md font-mono text-xs font-bold border cursor-pointer ${
+                              practiceHintMove === m
+                                ? 'bg-[#0066FF] text-white border-[#0066FF] ring-2 ring-[#0066FF]/35'
+                                : 'bg-zinc-50 hover:bg-[#0066FF]/10 hover:text-[#0066FF] border-zinc-200 text-zinc-800 dark:bg-[#0D0F12] dark:hover:bg-blue-500/15 dark:hover:text-blue-400 dark:border-zinc-800 dark:text-zinc-200'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

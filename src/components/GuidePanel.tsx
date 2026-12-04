@@ -154,7 +154,7 @@ export const GuidePanel: React.FC = () => {
     if (modifier === "'") {
       return 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/40';
     }
-    return 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/40';
+    return 'bg-[#0066FF]/10 text-[#0066FF] border-[#0066FF]/30 dark:bg-blue-500/15 dark:text-blue-400 dark:border-blue-500/40';
   };
 
   const glossaryItems = isEn
@@ -205,181 +205,183 @@ export const GuidePanel: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-3.5">
-      {/* Intro & Quick Reset */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <BookOpen className="w-4 h-4 text-sky-500" />
-              {isEn ? 'Rubik’s Cube Notation & Anatomy' : 'Giải thích chi tiết Ký hiệu & Cấu tạo Rubik'}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn
-                ? 'Tap any letter, move, or formula below to see it rotate live on the 3D cube!'
-                : 'Chạm vào bất kỳ chữ cái, ký hiệu hay công thức nào bên dưới để xem khối 3D xoay trực tiếp!'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={resetGuideCube}
-            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            {isEn ? 'Reset 3D' : 'Reset 3D'}
-          </button>
-        </div>
-
-        {guidePreviewMove && (
-          <div className="rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-500/40 p-2.5 flex items-center gap-2.5">
-            <span className="px-2.5 py-1 rounded-lg text-sm font-black bg-sky-500 text-white dark:text-slate-950 shrink-0">
-              {guidePreviewMove}
-            </span>
-            <span className="text-xs font-medium text-sky-900 dark:text-sky-100">
-              {getMoveDescription(guidePreviewMove, language)}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* SECTION 1: Formula Decoder with L B R' U L2 */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            {isEn ? "Formula Decoder (e.g. L B R' U L2)" : "Giải mã chuỗi công thức (vd: L B R' U L2)"}
-          </h3>
-        </div>
-
-        {/* Preset pills */}
-        <div className="flex flex-wrap gap-1.5">
-          {EXAMPLE_PRESETS.map((ex) => (
-            <button
-              key={ex.alg}
-              type="button"
-              onClick={() => setFormulaInput(ex.alg)}
-              className={`px-2.5 py-1 rounded-lg font-mono text-xs font-bold border transition cursor-pointer ${
-                formulaInput.trim() === ex.alg
-                  ? 'bg-indigo-50 border-indigo-400 text-indigo-700 dark:bg-indigo-500/20 dark:border-indigo-400 dark:text-indigo-200'
-                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400 dark:bg-slate-950 dark:border-slate-800 dark:text-slate-300'
-              }`}
-            >
-              {ex.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Input + Play button */}
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={formulaInput}
-            onChange={(e) => setFormulaInput(e.target.value)}
-            placeholder="L B R' U L2"
-            aria-label={isEn ? 'Enter Rubik notation sequence' : 'Nhập chuỗi ký hiệu Rubik'}
-            className="flex-1 min-w-0 px-3 py-2 rounded-xl font-mono text-sm font-bold bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
-          />
-          <button
-            type="button"
-            disabled={parsedDecoder.moves.length === 0 || !!parsedDecoder.error}
-            onClick={() => runGuideSequence(parsedDecoder.moves, true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 dark:disabled:from-slate-800 dark:disabled:to-slate-800 dark:disabled:text-slate-500 text-white shadow transition cursor-pointer shrink-0"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            {isEn ? 'Play on 3D' : 'Chạy 3D'}
-          </button>
-        </div>
-
-        {parsedDecoder.error && (
-          <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 p-2.5 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-200">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{parsedDecoder.error}</span>
-          </div>
-        )}
-
-        {/* Active Playback Mini Bar when running a guide sequence */}
-        {solutionMoves.length > 0 && (
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-sky-700 dark:text-sky-300">
-              {playbackIndex < solutionMoves.length
-                ? `${isEn ? 'Step' : 'Bước'} ${playbackIndex + 1}/${solutionMoves.length}: ${
-                    solutionMoves[playbackIndex]
-                  }`
-                : isEn
-                ? 'Sequence finished!'
-                : 'Đã chạy xong chuỗi!'}
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => jumpToStep(0)}
-                className="p-1.5 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-transparent dark:text-slate-200 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={stepBackward}
-                disabled={playbackIndex === 0 || !!activeAnimation}
-                className="p-1.5 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:border-transparent dark:text-slate-200 cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={togglePlay}
-                className="p-1.5 rounded-lg bg-sky-500 text-white dark:text-slate-950 cursor-pointer"
-              >
-                {isPlaying ? (
-                  <Pause className="w-3.5 h-3.5 fill-current" />
-                ) : (
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={stepForward}
-                disabled={playbackIndex >= solutionMoves.length || !!activeAnimation}
-                className="p-1.5 rounded-lg bg-white hover:bg-slate-200 border border-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:border-transparent dark:text-slate-200 cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+      {/* Unified Intro & Formula Decoder Card */}
+      <div className="studio-card divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
+        <div className="p-3.5 sm:p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-zinc-950 dark:text-zinc-50 flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4 text-[#0066FF] dark:text-blue-400" />
+                {isEn ? 'Rubik’s Cube Notation & Anatomy' : 'Giải thích chi tiết Ký hiệu & Cấu tạo Rubik'}
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {isEn
+                  ? 'Tap any letter, move, or formula below to see it rotate live on the 3D cube!'
+                  : 'Chạm vào bất kỳ chữ cái, ký hiệu hay công thức nào bên dưới để xem khối 3D xoay trực tiếp!'}
+              </p>
             </div>
+            <button
+              type="button"
+              onClick={resetGuideCube}
+              className="btn-tactile shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {isEn ? 'Reset 3D' : 'Reset 3D'}
+            </button>
           </div>
-        )}
 
-        {/* Step-by-Step Breakdown Cards */}
-        {parsedDecoder.moves.length > 0 && (
-          <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
-            {parsedDecoder.moves.map((m, idx) => (
+          {guidePreviewMove && (
+            <div className="rounded-lg bg-[#0066FF]/8 dark:bg-blue-500/12 border border-[#0066FF]/30 dark:border-blue-500/35 p-2.5 flex items-center gap-2.5">
+              <span className="px-2.5 py-1 rounded-md font-mono text-sm font-black bg-[#0066FF] text-white shrink-0">
+                {guidePreviewMove}
+              </span>
+              <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                {getMoveDescription(guidePreviewMove, language)}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* SECTION 1: Formula Decoder */}
+        <div className="p-3.5 sm:p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
+              {isEn ? "Formula Decoder (e.g. L B R' U L2)" : "Giải mã chuỗi công thức (vd: L B R' U L2)"}
+            </h3>
+          </div>
+
+          {/* Preset pills */}
+          <div className="flex flex-wrap gap-1.5">
+            {EXAMPLE_PRESETS.map((ex) => (
               <button
-                key={`${m}-${idx}`}
+                key={ex.alg}
                 type="button"
-                onClick={() => previewGuideMove(m)}
-                className="w-full text-left rounded-xl bg-slate-50 hover:bg-sky-50/70 dark:bg-slate-950/70 dark:hover:bg-slate-800/80 border border-slate-200 dark:border-slate-800 p-2.5 flex items-start gap-2.5 transition cursor-pointer"
+                onClick={() => setFormulaInput(ex.alg)}
+                className={`btn-tactile px-2.5 py-1 rounded-md font-mono text-xs font-bold border cursor-pointer ${
+                  formulaInput.trim() === ex.alg
+                    ? 'bg-[#0066FF]/10 border-[#0066FF] text-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500 dark:text-blue-400'
+                    : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-700'
+                }`}
               >
-                <span className="text-[11px] font-bold text-slate-400 mt-1 w-4 shrink-0">
-                  {idx + 1}.
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-lg text-xs font-black border shrink-0 ${getMoveBadgeColor(
-                    m,
-                  )}`}
-                >
-                  {m}
-                </span>
-                <span className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                  {getStepHintDetail(m)}
-                </span>
+                {ex.label}
               </button>
             ))}
           </div>
-        )}
+
+          {/* Input + Play button */}
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={formulaInput}
+              onChange={(e) => setFormulaInput(e.target.value)}
+              placeholder="L B R' U L2"
+              aria-label={isEn ? 'Enter Rubik notation sequence' : 'Nhập chuỗi ký hiệu Rubik'}
+              className="flex-1 min-w-0 px-3 py-2 rounded-lg font-mono text-sm font-bold bg-zinc-50 dark:bg-[#0D0F12] border border-zinc-300 dark:border-zinc-700 text-zinc-950 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0066FF]"
+            />
+            <button
+              type="button"
+              disabled={parsedDecoder.moves.length === 0 || !!parsedDecoder.error}
+              onClick={() => runGuideSequence(parsedDecoder.moves, true)}
+              className="btn-tactile inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0066FF] hover:bg-[#1D74FF] disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 text-white cursor-pointer shrink-0"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              {isEn ? 'Play on 3D' : 'Chạy 3D'}
+            </button>
+          </div>
+
+          {parsedDecoder.error && (
+            <div className="rounded-lg bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-500/40 p-2.5 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-200">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{parsedDecoder.error}</span>
+            </div>
+          )}
+
+          {/* Active Playback Mini Bar */}
+          {solutionMoves.length > 0 && (
+            <div className="studio-inset p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-mono font-semibold text-[#0066FF] dark:text-blue-400">
+                {playbackIndex < solutionMoves.length
+                  ? `${isEn ? 'Step' : 'Bước'} ${playbackIndex + 1}/${solutionMoves.length}: ${
+                      solutionMoves[playbackIndex]
+                    }`
+                  : isEn
+                  ? 'Sequence finished!'
+                  : 'Đã chạy xong chuỗi!'}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => jumpToStep(0)}
+                  className="btn-tactile p-1.5 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={stepBackward}
+                  disabled={playbackIndex === 0 || !!activeAnimation}
+                  className="btn-tactile p-1.5 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  className="btn-tactile p-1.5 rounded-md bg-[#0066FF] hover:bg-[#1D74FF] text-white cursor-pointer"
+                >
+                  {isPlaying ? (
+                    <Pause className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5 fill-current" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={stepForward}
+                  disabled={playbackIndex >= solutionMoves.length || !!activeAnimation}
+                  className="btn-tactile p-1.5 rounded-md bg-white hover:bg-zinc-100 border border-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Step-by-Step Breakdown Cards */}
+          {parsedDecoder.moves.length > 0 && (
+            <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
+              {parsedDecoder.moves.map((m, idx) => (
+                <button
+                  key={`${m}-${idx}`}
+                  type="button"
+                  onClick={() => previewGuideMove(m)}
+                  className="btn-tactile w-full text-left studio-inset hover:border-zinc-300 dark:hover:border-zinc-700 p-2.5 flex items-start gap-2.5 cursor-pointer"
+                >
+                  <span className="text-[11px] font-mono font-bold text-zinc-400 mt-1 w-4 shrink-0 tabular-nums">
+                    {idx + 1}.
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-md font-mono text-xs font-black border shrink-0 ${getMoveBadgeColor(
+                      m,
+                    )}`}
+                  >
+                    {m}
+                  </span>
+                  <span className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    {getStepHintDetail(m)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* SECTION 2: 6 Face Letters (U, D, R, L, F, B) */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
-          <Compass className="w-3.5 h-3.5" />
+      <div className="studio-card p-3.5 sm:p-4 space-y-3">
+        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+          <Compass className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
           {isEn ? '1. The 6 Face Letters (U, D, F, B, R, L)' : '1. Ý nghĩa 6 chữ cái mặt xoay (U, D, F, B, R, L)'}
         </h3>
 
@@ -390,27 +392,27 @@ export const GuidePanel: React.FC = () => {
             return (
               <div
                 key={item.face}
-                className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 flex flex-col justify-between gap-2"
+                className="studio-inset p-2.5 flex flex-col justify-between gap-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black border border-slate-400/70 dark:border-black/40 shadow-inner shrink-0"
+                      className="w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs font-black border border-zinc-400/70 dark:border-black/40 shrink-0"
                       style={{
                         backgroundColor: meta.hex,
-                        color: color === 'W' || color === 'Y' ? '#0f172a' : '#ffffff',
+                        color: color === 'W' || color === 'Y' ? '#09090b' : '#ffffff',
                       }}
                     >
                       {item.face}
                     </span>
                     <div>
-                      <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                        {item.face} = {item.enWord}{' '}
-                        <span className="font-normal text-slate-500 dark:text-slate-400">
+                      <div className="text-xs font-bold text-zinc-950 dark:text-zinc-100">
+                        <span className="font-mono">{item.face}</span> = {item.enWord}{' '}
+                        <span className="font-normal text-zinc-500 dark:text-zinc-400">
                           ({isEn ? item.nameEn : item.nameVi})
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">
+                      <div className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug mt-0.5">
                         {isEn ? item.cwHintEn : item.cwHintVi}
                       </div>
                     </div>
@@ -421,7 +423,7 @@ export const GuidePanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => requestCameraView(item.face)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
+                    className="btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-600 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-300 cursor-pointer"
                     title={isEn ? `Look at ${item.face}` : `Xoay camera nhìn mặt ${item.face}`}
                   >
                     <Eye className="w-3 h-3" />
@@ -434,7 +436,7 @@ export const GuidePanel: React.FC = () => {
                         key={mv}
                         type="button"
                         onClick={() => previewGuideMove(mv)}
-                        className={`flex-1 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${getMoveBadgeColor(
+                        className={`btn-tactile flex-1 py-1 rounded-md font-mono text-[11px] font-bold border cursor-pointer ${getMoveBadgeColor(
                           mv,
                         )}`}
                       >
@@ -449,97 +451,99 @@ export const GuidePanel: React.FC = () => {
         </div>
       </div>
 
-      {/* SECTION 3: Direction Rules (No suffix, ', 2) */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-2.5">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-          <HelpCircle className="w-3.5 h-3.5" />
-          {isEn
-            ? "2. Direction Symbols (X, X', X2) & The Golden Rule"
-            : "2. Quy tắc chiều xoay (Không dấu, dấu ', số 2)"}
-        </h3>
+      {/* SECTION 3: Direction Rules & Anatomy */}
+      <div className="studio-card divide-y divide-zinc-200 dark:divide-zinc-800 overflow-hidden">
+        <div className="p-3.5 sm:p-4 space-y-2.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+            <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+            {isEn
+              ? "2. Direction Symbols (X, X', X2) & The Golden Rule"
+              : "2. Quy tắc chiều xoay (Không dấu, dấu ', số 2)"}
+          </h3>
 
-        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/35 p-3 text-xs text-amber-900 dark:text-amber-100 leading-relaxed">
-          <strong>{isEn ? 'Golden Rule: ' : 'Quy tắc vàng: '}</strong>
-          {isEn
-            ? 'Clockwise is ALWAYS measured as if you are looking directly at that face from outside the cube. That is why R turns the front edge UP, while L turns the front edge DOWN!'
-            : 'Chiều kim đồng hồ luôn được tính như khi bạn ĐANG NHÌN THẲNG từ ngoài vào đúng mặt đó! Vì vậy R sẽ đẩy cạnh trước đi LÊN, còn L (nhìn từ bên trái) lại kéo cạnh trước đi XUỐNG.'}
-        </div>
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/35 p-3 text-xs text-amber-950 dark:text-amber-100 leading-relaxed">
+            <strong>{isEn ? 'Golden Rule: ' : 'Quy tắc vàng: '}</strong>
+            {isEn
+              ? 'Clockwise is ALWAYS measured as if you are looking directly at that face from outside the cube. That is why R turns the front edge UP, while L turns the front edge DOWN!'
+              : 'Chiều kim đồng hồ luôn được tính như khi bạn ĐANG NHÌN THẲNG từ ngoài vào đúng mặt đó! Vì vậy R sẽ đẩy cạnh trước đi LÊN, còn L (nhìn từ bên trái) lại kéo cạnh trước đi XUỐNG.'}
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-          <div className="rounded-xl bg-sky-50 dark:bg-sky-950/35 border border-sky-200 dark:border-sky-500/35 p-2.5">
-            <div className="font-black text-sky-700 dark:text-sky-300">R / L / U / B (↻)</div>
-            <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1">
-              {isEn
-                ? 'No symbol = turn 90° clockwise.'
-                : 'Không dấu = xoay 90° cùng chiều kim đồng hồ.'}
-            </p>
-          </div>
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-500/35 p-2.5">
-            <div className="font-black text-amber-700 dark:text-amber-300">R' / L' / U' (↺)</div>
-            <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1">
-              {isEn
-                ? "Apostrophe (Prime) = turn 90° counter-clockwise."
-                : "Dấu phẩy (Prime) = xoay 90° ngược chiều kim đồng hồ."}
-            </p>
-          </div>
-          <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-500/35 p-2.5">
-            <div className="font-black text-emerald-700 dark:text-emerald-300">L2 / U2 / R2 (↻180°)</div>
-            <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-1">
-              {isEn
-                ? 'Number 2 = turn 180° (half turn, either direction).'
-                : 'Số 2 = xoay nửa vòng 180° (xoay chiều nào cũng như nhau).'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* SECTION 4: Cube Anatomy & Glossary */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-          <Layers className="w-3.5 h-3.5" />
-          {isEn ? '3. Cube Anatomy & Common Terms' : '3. Cấu tạo 26 viên & Thuật ngữ thường gặp'}
-        </h3>
-
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div className="text-base font-black text-sky-600 dark:text-sky-400">6</div>
-            <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
-              {isEn ? 'Center Pieces' : 'Viên Tâm (1 màu)'}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <div className="rounded-lg bg-[#0066FF]/6 dark:bg-blue-500/10 border border-[#0066FF]/25 dark:border-blue-500/30 p-2.5">
+              <div className="font-mono font-black text-[#0066FF] dark:text-blue-400">R / L / U / B (↻)</div>
+              <p className="text-[11px] text-zinc-700 dark:text-zinc-300 mt-1">
+                {isEn
+                  ? 'No symbol = turn 90° clockwise.'
+                  : 'Không dấu = xoay 90° cùng chiều kim đồng hồ.'}
+              </p>
             </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn ? 'Fixed axis, defines face color' : 'Cố định trục, quy định màu mặt'}
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/35 p-2.5">
+              <div className="font-mono font-black text-amber-700 dark:text-amber-300">R' / L' / U' (↺)</div>
+              <p className="text-[11px] text-zinc-700 dark:text-zinc-300 mt-1">
+                {isEn
+                  ? "Apostrophe (Prime) = turn 90° counter-clockwise."
+                  : "Dấu phẩy (Prime) = xoay 90° ngược chiều kim đồng hồ."}
+              </p>
             </div>
-          </div>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div className="text-base font-black text-emerald-600 dark:text-emerald-400">12</div>
-            <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
-              {isEn ? 'Edge Pieces' : 'Viên Cạnh (2 màu)'}
-            </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn ? 'Between 2 centers' : 'Nằm giữa 2 tâm'}
-            </div>
-          </div>
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5">
-            <div className="text-base font-black text-amber-600 dark:text-amber-400">8</div>
-            <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200">
-              {isEn ? 'Corner Pieces' : 'Viên Góc (3 màu)'}
-            </div>
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn ? 'At the 8 corners' : 'Nằm ở 8 đỉnh khối'}
+            <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/35 p-2.5">
+              <div className="font-mono font-black text-emerald-700 dark:text-emerald-300">L2 / U2 / R2 (↻180°)</div>
+              <p className="text-[11px] text-zinc-700 dark:text-zinc-300 mt-1">
+                {isEn
+                  ? 'Number 2 = turn 180° (half turn, either direction).'
+                  : 'Số 2 = xoay nửa vòng 180° (xoay chiều nào cũng như nhau).'}
+              </p>
             </div>
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          {glossaryItems.map((g) => (
-            <div
-              key={g.term}
-              className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs"
-            >
-              <span className="font-bold text-slate-900 dark:text-slate-100">{g.term}: </span>
-              <span className="text-slate-600 dark:text-slate-400">{g.def}</span>
+        {/* SECTION 4: Cube Anatomy & Glossary */}
+        <div className="p-3.5 sm:p-4 space-y-3">
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-emerald-500" />
+            {isEn ? '3. Cube Anatomy & Common Terms' : '3. Cấu tạo 26 viên & Thuật ngữ thường gặp'}
+          </h3>
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="studio-inset p-2.5">
+              <div className="text-base font-mono font-black text-[#0066FF] dark:text-blue-400">6</div>
+              <div className="text-[11px] font-bold text-zinc-900 dark:text-zinc-100">
+                {isEn ? 'Center Pieces' : 'Viên Tâm (1 màu)'}
+              </div>
+              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {isEn ? 'Fixed axis, defines face color' : 'Cố định trục, quy định màu mặt'}
+              </div>
             </div>
-          ))}
+            <div className="studio-inset p-2.5">
+              <div className="text-base font-mono font-black text-emerald-600 dark:text-emerald-400">12</div>
+              <div className="text-[11px] font-bold text-zinc-900 dark:text-zinc-100">
+                {isEn ? 'Edge Pieces' : 'Viên Cạnh (2 màu)'}
+              </div>
+              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {isEn ? 'Between 2 centers' : 'Nằm giữa 2 tâm'}
+              </div>
+            </div>
+            <div className="studio-inset p-2.5">
+              <div className="text-base font-mono font-black text-amber-600 dark:text-amber-400">8</div>
+              <div className="text-[11px] font-bold text-zinc-900 dark:text-zinc-100">
+                {isEn ? 'Corner Pieces' : 'Viên Góc (3 màu)'}
+              </div>
+              <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {isEn ? 'At the 8 corners' : 'Nằm ở 8 đỉnh khối'}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            {glossaryItems.map((g) => (
+              <div
+                key={g.term}
+                className="studio-inset px-3 py-2 text-xs"
+              >
+                <span className="font-bold text-zinc-950 dark:text-zinc-100">{g.term}: </span>
+                <span className="text-zinc-600 dark:text-zinc-400">{g.def}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

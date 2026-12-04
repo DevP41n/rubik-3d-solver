@@ -152,10 +152,10 @@ export const RubikScene: React.FC = () => {
     { id: 'D', label: 'D' },
   ];
 
-  const bgColor = theme === 'dark' ? '#090d16' : '#e6edf6';
+  const bgColor = theme === 'dark' ? '#0C0E12' : '#EAECEF';
 
   return (
-    <div className="relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-2xl overflow-hidden bg-gradient-to-b from-slate-200 via-slate-100 to-slate-200 dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 border border-slate-300/80 dark:border-slate-800/90 shadow-xl dark:shadow-2xl transition-colors duration-200">
+    <div className="relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl overflow-hidden bg-[#EAECEF] dark:bg-[#0C0E12] border border-zinc-200 dark:border-zinc-800 transition-colors duration-150">
       <Canvas
         dpr={[1, 2]}
         camera={{ position: CAMERA_PRESETS.ISO, fov: 40, near: 0.1, far: 50 }}
@@ -172,55 +172,61 @@ export const RubikScene: React.FC = () => {
         <CameraRig />
       </Canvas>
 
-      {/* Top Overlay Row: Orientation Badge (left) + Swipe-to-Turn Toggle (right) */}
-      <div className="pointer-events-none absolute top-2 sm:top-2.5 inset-x-2 sm:inset-x-2.5 flex items-start justify-between gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/70 text-[11px] sm:text-xs text-slate-800 dark:text-slate-200 shadow-lg max-w-[calc(100%-8.5rem)] sm:max-w-none">
-          <span className="hidden sm:inline font-semibold text-sky-600 dark:text-sky-400 shrink-0">
+      {/* Top Overlay Row: Orientation Badge (left) + Swipe-to-Turn & Fullscreen (right) */}
+      <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-start justify-between gap-2">
+        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-white/92 dark:bg-[#111317]/92 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 text-[11px] sm:text-xs text-zinc-800 dark:text-zinc-200 max-w-[calc(100%-8.5rem)] sm:max-w-none">
+          <span className="hidden sm:inline font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">
             {t.orientationTitle}
           </span>
           {mode === 'learn' ? (
-            <span className="flex items-center gap-1.5 flex-wrap">
+            <span className="flex items-center gap-1.5 flex-wrap font-medium">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-600 shrink-0" />
                 <span>
-                  U<span className="hidden sm:inline">: {t.yellow}</span>
+                  <span className="font-mono font-bold">U</span>
+                  <span className="hidden sm:inline">: {t.yellow}</span>
                 </span>
               </span>
-              <span className="text-slate-400 dark:text-slate-500">•</span>
+              <span className="text-zinc-300 dark:text-zinc-700">/</span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-700 shrink-0" />
                 <span>
-                  F<span className="hidden sm:inline">: {t.green}</span>
+                  <span className="font-mono font-bold">F</span>
+                  <span className="hidden sm:inline">: {t.green}</span>
                 </span>
               </span>
-              <span className="text-slate-400 dark:text-slate-500">•</span>
+              <span className="text-zinc-300 dark:text-zinc-700">/</span>
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white border border-zinc-400 shrink-0" />
                 <span>
-                  D<span className="hidden sm:inline">: {t.white}</span>
+                  <span className="font-mono font-bold">D</span>
+                  <span className="hidden sm:inline">: {t.white}</span>
                 </span>
               </span>
             </span>
           ) : (
-            <span className="flex items-center gap-1.5 flex-wrap">
+            <span className="flex items-center gap-1.5 flex-wrap font-medium">
               <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 shrink-0" />
+                <span className="w-2.5 h-2.5 rounded-full bg-white border border-zinc-400 shrink-0" />
                 <span>
-                  U<span className="hidden sm:inline">: {t.white}</span>
+                  <span className="font-mono font-bold">U</span>
+                  <span className="hidden sm:inline">: {t.white}</span>
                 </span>
               </span>
-              <span className="text-slate-400 dark:text-slate-500">•</span>
+              <span className="text-zinc-300 dark:text-zinc-700">/</span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-green-500 border border-green-700 shrink-0" />
                 <span>
-                  F<span className="hidden sm:inline">: {t.green}</span>
+                  <span className="font-mono font-bold">F</span>
+                  <span className="hidden sm:inline">: {t.green}</span>
                 </span>
               </span>
-              <span className="text-slate-400 dark:text-slate-500">•</span>
+              <span className="text-zinc-300 dark:text-zinc-700">/</span>
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-red-500 border border-red-700 shrink-0" />
                 <span>
-                  R<span className="hidden sm:inline">: {t.red}</span>
+                  <span className="font-mono font-bold">R</span>
+                  <span className="hidden sm:inline">: {t.red}</span>
                 </span>
               </span>
             </span>
@@ -234,10 +240,10 @@ export const RubikScene: React.FC = () => {
                 type="button"
                 onClick={toggleSwipeToTurn}
                 data-testid="swipe-toggle-btn"
-                className={`pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-md border shadow-lg transition cursor-pointer whitespace-nowrap ${
+                className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold backdrop-blur-md border cursor-pointer whitespace-nowrap ${
                   swipeToTurnEnabled
-                    ? 'bg-sky-500/90 border-sky-400 text-white dark:bg-sky-500/25 dark:border-sky-400/60 dark:text-sky-200'
-                    : 'bg-white/90 border-slate-300/80 text-slate-600 dark:bg-slate-900/85 dark:border-slate-700/80 dark:text-slate-400'
+                    ? 'bg-[#0066FF] border-[#0066FF] text-white'
+                    : 'bg-white/92 border-zinc-200 text-zinc-600 dark:bg-[#111317]/92 dark:border-zinc-800 dark:text-zinc-400'
                 }`}
               >
                 <Hand className="w-3.5 h-3.5 shrink-0" />
@@ -251,10 +257,10 @@ export const RubikScene: React.FC = () => {
               data-testid="cube-fullscreen-btn"
               title={isCubeFullscreen ? t.exitFullscreenTitle : t.fullscreenTitle}
               aria-label={isCubeFullscreen ? t.exitFullscreenTitle : t.fullscreenTitle}
-              className={`pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-md border shadow-lg transition cursor-pointer whitespace-nowrap ${
+              className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold backdrop-blur-md border cursor-pointer whitespace-nowrap ${
                 isCubeFullscreen
-                  ? 'bg-sky-500 border-sky-400 text-white dark:bg-sky-500 dark:text-slate-950'
-                  : 'bg-white/90 hover:bg-white border-slate-300/80 text-slate-700 dark:bg-slate-900/85 dark:hover:bg-slate-800 dark:border-slate-700/80 dark:text-slate-200'
+                  ? 'bg-[#0066FF] border-[#0066FF] text-white'
+                  : 'bg-white/92 hover:bg-white border-zinc-200 text-zinc-700 dark:bg-[#111317]/92 dark:hover:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-200'
               }`}
             >
               {isCubeFullscreen ? (
@@ -272,7 +278,7 @@ export const RubikScene: React.FC = () => {
               )}
             </button>
           </div>
-          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900/70 backdrop-blur border border-slate-300/70 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/88 dark:bg-[#111317]/88 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800 text-[11px] text-zinc-500 dark:text-zinc-400">
             {mode === 'paint' ? t.hintPaint : swipeToTurnEnabled ? t.hintSwipe : t.hintRotate}
             {isCubeFullscreen ? ` • ${t.fullscreenEscHint}` : ''}
           </div>
@@ -281,14 +287,14 @@ export const RubikScene: React.FC = () => {
 
       {/* Bottom Dock: Optional Fullscreen Quick HUD + Quick Camera Snaps */}
       <div
-        className={`pointer-events-none absolute bottom-2 sm:bottom-2.5 inset-x-2 sm:inset-x-2.5 flex flex-col gap-2 ${
+        className={`pointer-events-none absolute bottom-2.5 inset-x-2.5 flex flex-col gap-2 ${
           isCubeFullscreen ? 'items-center' : 'items-center sm:items-start'
         }`}
       >
         {isCubeFullscreen && mode === 'paint' && (
           <div
             data-testid="fullscreen-paint-toolbar"
-            className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-2xl bg-white/92 dark:bg-slate-900/90 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/80 shadow-xl"
+            className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/94 dark:bg-[#111317]/94 backdrop-blur-md border border-zinc-200 dark:border-zinc-800"
           >
             {SOLID_COLORS.map((c) => {
               const meta = COLOR_META[c];
@@ -301,17 +307,17 @@ export const RubikScene: React.FC = () => {
                   onClick={() => setSelectedColor(c)}
                   title={`${label} (${counts[c]}/9)`}
                   aria-label={`${label} (${counts[c]}/9)`}
-                  className={`relative w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-full border-2 transition cursor-pointer shrink-0 flex items-center justify-center ${
+                  className={`btn-tactile relative w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-full border-2 cursor-pointer shrink-0 flex items-center justify-center ${
                     isSelected
-                      ? 'border-sky-500 ring-2 ring-sky-400/50 scale-110'
-                      : 'border-slate-400/70 dark:border-black/40 hover:scale-105'
+                      ? 'border-[#0066FF] ring-2 ring-[#0066FF]/40 scale-110'
+                      : 'border-zinc-400/70 dark:border-black/40 hover:scale-105'
                   }`}
                   style={{ backgroundColor: meta.hex }}
                 >
                   {counts[c] === 9 && (
                     <Check
                       className={`w-3.5 h-3.5 ${
-                        c === 'W' || c === 'Y' ? 'text-slate-900' : 'text-white'
+                        c === 'W' || c === 'Y' ? 'text-zinc-900' : 'text-white'
                       }`}
                     />
                   )}
@@ -319,17 +325,17 @@ export const RubikScene: React.FC = () => {
               );
             })}
 
-            <div className="w-px h-5 bg-slate-300 dark:bg-slate-700 mx-0.5 shrink-0" />
+            <div className="w-px h-5 bg-zinc-200 dark:bg-zinc-800 mx-0.5 shrink-0" />
 
             <button
               type="button"
               onClick={() => setSelectedColor('X')}
               title={UI_TEXT[language].palette.eraser}
               aria-label={UI_TEXT[language].palette.eraser}
-              className={`p-1.5 rounded-xl border transition cursor-pointer shrink-0 ${
+              className={`btn-tactile p-1.5 rounded-lg border cursor-pointer shrink-0 ${
                 selectedColor === 'X'
-                  ? 'bg-sky-50 border-sky-500 text-sky-700 dark:bg-sky-500/20 dark:border-sky-400 dark:text-sky-300'
-                  : 'bg-slate-100 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+                  ? 'bg-[#0066FF]/10 border-[#0066FF] text-[#0066FF] dark:bg-blue-500/20 dark:border-blue-400 dark:text-blue-300'
+                  : 'bg-zinc-100 border-zinc-200 text-zinc-700 dark:bg-zinc-800/80 dark:border-zinc-700 dark:text-zinc-300'
               }`}
             >
               <Eraser className="w-4 h-4" />
@@ -341,16 +347,16 @@ export const RubikScene: React.FC = () => {
               disabled={paintHistory.length === 0}
               title={UI_TEXT[language].palette.undo}
               aria-label={UI_TEXT[language].palette.undo}
-              className="p-1.5 rounded-xl border bg-slate-100 hover:bg-slate-200 disabled:opacity-40 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer shrink-0"
+              className="btn-tactile p-1.5 rounded-lg border bg-zinc-100 hover:bg-zinc-200 disabled:opacity-40 border-zinc-200 text-zinc-700 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer shrink-0"
             >
               <Undo2 className="w-4 h-4" />
             </button>
 
             <span
-              className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold border shrink-0 ${
+              className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-bold border shrink-0 ${
                 validation.valid
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-500/20 dark:border-emerald-500/40 dark:text-emerald-300'
-                  : 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-500/20 dark:border-amber-500/40 dark:text-amber-300'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
+                  : 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-300'
               }`}
             >
               {54 - counts.X}/54
@@ -361,14 +367,15 @@ export const RubikScene: React.FC = () => {
         {isCubeFullscreen && mode !== 'paint' && solutionMoves.length > 0 && (
           <div
             data-testid="fullscreen-playback-toolbar"
-            className="pointer-events-auto max-w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-white/92 dark:bg-slate-900/90 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/80 shadow-xl"
+            className="pointer-events-auto max-w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/94 dark:bg-[#111317]/94 backdrop-blur-md border border-zinc-200 dark:border-zinc-800"
           >
             <button
               type="button"
               onClick={() => jumpToStep(0)}
               disabled={playbackIndex === 0 && !activeAnimation}
               title={UI_TEXT[language].playback.toStart}
-              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
+              aria-label={UI_TEXT[language].playback.toStart}
+              className="btn-tactile p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-200 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -377,17 +384,18 @@ export const RubikScene: React.FC = () => {
               onClick={stepBackward}
               disabled={playbackIndex === 0 || !!activeAnimation}
               title={UI_TEXT[language].playback.prevStep}
-              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
+              aria-label={UI_TEXT[language].playback.prevStep}
+              className="btn-tactile p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-200 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={togglePlay}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-bold text-xs transition cursor-pointer"
+              className="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0066FF] hover:bg-[#1D74FF] text-white font-semibold font-mono text-xs cursor-pointer"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-              <span>
+              <span className="tabular-nums">
                 {playbackIndex < solutionMoves.length
                   ? `${solutionMoves[playbackIndex]} (${playbackIndex + 1}/${solutionMoves.length})`
                   : `${playbackIndex}/${solutionMoves.length}`}
@@ -398,30 +406,24 @@ export const RubikScene: React.FC = () => {
               onClick={stepForward}
               disabled={playbackIndex >= solutionMoves.length || !!activeAnimation}
               title={UI_TEXT[language].playback.nextStep}
-              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
+              aria-label={UI_TEXT[language].playback.nextStep}
+              className="btn-tactile p-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 disabled:opacity-40 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-200 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         )}
 
-        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl bg-white/90 dark:bg-slate-900/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-700/70 shadow-lg">
+        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg bg-white/92 dark:bg-[#111317]/92 backdrop-blur-md border border-zinc-200 dark:border-zinc-800">
           {quickViews.map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => requestCameraView(v.id === 'ISO' && mode === 'learn' ? 'LEARN_ISO' : v.id)}
               title={v.id === 'ISO' ? t.view3DTitle : t.viewFaceTitle(v.id)}
-              className="px-2 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold rounded-lg text-slate-700 hover:text-slate-950 hover:bg-slate-200/80 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700/80 transition cursor-pointer shrink-0"
+              className="btn-tactile px-2 py-1 text-[11px] sm:text-xs font-mono font-semibold rounded-md text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 cursor-pointer shrink-0"
             >
-              {v.id === 'ISO' ? (
-                <span className="inline-flex items-center gap-1">
-                  <RotateCcw className="w-3 h-3" />
-                  {v.label}
-                </span>
-              ) : (
-                v.label
-              )}
+              {v.label}
             </button>
           ))}
         </div>

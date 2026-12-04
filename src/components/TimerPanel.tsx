@@ -326,8 +326,8 @@ export const TimerPanel: React.FC = () => {
         ? 'text-rose-500 dark:text-rose-400'
         : inspectElapsedMs >= 8000
         ? 'text-amber-500 dark:text-amber-400'
-        : 'text-sky-600 dark:text-sky-400'
-      : 'text-slate-900 dark:text-white';
+        : 'text-[#0066FF] dark:text-blue-400'
+      : 'text-zinc-950 dark:text-white';
 
   const sparkPoints = useMemo(() => {
     const chrono = timerSolves
@@ -378,11 +378,11 @@ export const TimerPanel: React.FC = () => {
   return (
     <div className="flex flex-col gap-3.5">
       {/* Scramble + Controls Card */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3">
+      <div className="studio-card p-3.5 sm:p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <TimerIcon className="w-4 h-4 text-sky-500" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t.title}</h2>
+            <TimerIcon className="w-4 h-4 text-[#0066FF] dark:text-blue-400" />
+            <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t.title}</h2>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -391,10 +391,10 @@ export const TimerPanel: React.FC = () => {
               disabled={isBusy}
               onClick={toggleTimerInspection}
               data-testid="timer-inspection-toggle"
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer disabled:opacity-40 ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border btn-tactile cursor-pointer disabled:opacity-40 ${
                 timerInspectionEnabled
-                  ? 'bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-500/15 dark:border-amber-500/40 dark:text-amber-300'
-                  : 'bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
+                  ? 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                  : 'bg-[var(--studio-subtle)] border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600'
               }`}
             >
               <Eye className="w-3 h-3" />
@@ -406,7 +406,7 @@ export const TimerPanel: React.FC = () => {
               disabled={isBusy}
               onClick={nextTimerScramble}
               data-testid="timer-new-scramble-btn"
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer disabled:opacity-40"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[var(--studio-subtle)] hover:bg-zinc-200/70 border border-zinc-200 text-zinc-700 dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 btn-tactile cursor-pointer disabled:opacity-40"
             >
               <Shuffle className="w-3 h-3" />
               {t.newScramble}
@@ -415,13 +415,13 @@ export const TimerPanel: React.FC = () => {
         </div>
 
         {/* WCA Scramble String */}
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 px-3 py-2.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+        <div className="studio-inset px-3 py-2.5">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400 mb-1">
             {t.scrambleLabel}
           </div>
           <div
             data-testid="timer-scramble-text"
-            className="font-mono text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed tracking-wide"
+            className="font-mono tabular-nums text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-relaxed tracking-wide"
           >
             {timerScrambleMoves.join(' ')}
           </div>
@@ -459,18 +459,18 @@ export const TimerPanel: React.FC = () => {
               setPhaseSync(isInspectingRef.current ? 'inspecting' : 'idle');
             }
           }}
-          className={`touch-none select-none min-h-[144px] sm:min-h-0 flex flex-col items-center justify-center rounded-2xl border-2 py-6 px-4 sm:p-6 text-center transition cursor-pointer outline-none ${
+          className={`touch-none select-none min-h-[144px] sm:min-h-0 flex flex-col items-center justify-center rounded-xl border-2 py-6 px-4 sm:p-6 text-center transition cursor-pointer outline-none ${
             phase === 'ready'
-              ? 'border-emerald-400 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30'
+              ? 'border-emerald-500 bg-emerald-500/[0.08]'
               : phase === 'holding'
-              ? 'border-amber-400 bg-amber-50/70 dark:border-amber-500 dark:bg-amber-950/30'
+              ? 'border-amber-500 bg-amber-500/[0.08]'
               : phase === 'running'
-              ? 'border-sky-400 bg-sky-50/60 dark:border-sky-500 dark:bg-sky-950/25'
-              : 'border-slate-200 hover:border-sky-400/70 bg-slate-50/80 dark:border-slate-800 dark:hover:border-sky-500/60 dark:bg-slate-950/70'
+              ? 'border-[#0066FF] bg-[#0066FF]/[0.06] dark:border-blue-400 dark:bg-blue-500/10'
+              : 'border-zinc-200 hover:border-[#0066FF]/60 bg-[var(--studio-subtle)] dark:border-zinc-800 dark:hover:border-blue-500/50'
           }`}
         >
           {isNewPb && phase === 'idle' && (
-            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 mb-2">
+            <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/40 dark:text-amber-300 mb-2">
               <Award className="w-3.5 h-3.5" />
               {t.pbBadge}
             </div>
@@ -483,7 +483,7 @@ export const TimerPanel: React.FC = () => {
             {heroText}
           </div>
 
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-2.5">
             {phase === 'running'
               ? t.stopHint
               : phase === 'ready'
@@ -501,7 +501,7 @@ export const TimerPanel: React.FC = () => {
               type="button"
               onClick={startInspectionLoop}
               data-testid="start-inspection-btn"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:border-amber-500/40 dark:text-amber-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/35 text-amber-800 dark:text-amber-200 btn-tactile cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               {t.startInspection}
@@ -510,15 +510,15 @@ export const TimerPanel: React.FC = () => {
             <button
               type="button"
               onClick={cancelInspection}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 dark:bg-rose-500/15 dark:border-rose-500/40 dark:text-rose-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/35 text-rose-700 dark:text-rose-200 btn-tactile cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               {t.cancelInspection}
             </button>
           ) : (
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
               {t.singleLabel}:{' '}
-              <strong className="text-slate-800 dark:text-slate-200">
+              <strong className="font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
                 {latestSolve ? formatSolveDisplay(latestSolve) : '—'}
               </strong>
             </span>
@@ -532,14 +532,14 @@ export const TimerPanel: React.FC = () => {
                   type="button"
                   data-testid={`latest-penalty-${pen}`}
                   onClick={() => updateTimerSolvePenalty(latestSolve.id, pen)}
-                  className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-md text-[11px] font-mono font-bold border btn-tactile cursor-pointer ${
                     latestSolve.penalty === pen
                       ? pen === 'DNF'
-                        ? 'bg-rose-500 text-white border-rose-500'
+                        ? 'bg-rose-600 text-white border-rose-600'
                         : pen === '+2'
                         ? 'bg-amber-500 text-white border-amber-500'
-                        : 'bg-emerald-500 text-white border-emerald-500'
-                      : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-300'
+                        : 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-[var(--studio-subtle)] hover:bg-zinc-200/70 border-zinc-200 text-zinc-700 dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-300'
                   }`}
                 >
                   {pen}
@@ -549,7 +549,7 @@ export const TimerPanel: React.FC = () => {
                 type="button"
                 onClick={() => deleteTimerSolve(latestSolve.id)}
                 title="Delete"
-                className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-500/20 dark:text-slate-400 dark:hover:text-rose-300 transition cursor-pointer"
+                className="p-1.5 rounded-md bg-[var(--studio-subtle)] hover:bg-rose-500/15 border border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-300 btn-tactile cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -558,68 +558,76 @@ export const TimerPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* WCA Session Statistics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 shadow-sm">
-          <div className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+      {/* WCA Session Statistics Strip (Unified 4-Cell Hairline Grid) */}
+      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden grid grid-cols-2 sm:grid-cols-4 gap-px bg-zinc-200 dark:bg-zinc-800">
+        <div className="bg-[var(--studio-surface)] p-2.5 sm:p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
             {t.bestSingleLabel}
           </div>
-          <div data-testid="stat-best-single" className="text-base font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+          <div
+            data-testid="stat-best-single"
+            className="text-base font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5"
+          >
             {formatTimerMs(stats.bestSingleMs, 2)}
           </div>
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 shadow-sm">
-          <div className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+        <div className="bg-[var(--studio-surface)] p-2.5 sm:p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
             {t.ao5Label}
           </div>
-          <div data-testid="stat-ao5" className="text-base font-black font-mono text-sky-600 dark:text-sky-400 mt-0.5">
+          <div
+            data-testid="stat-ao5"
+            className="text-base font-black font-mono tabular-nums text-[#0066FF] dark:text-blue-400 mt-0.5"
+          >
             {formatTimerMs(stats.currentAo5Ms, 2)}
           </div>
           {stats.bestAo5Ms !== null && (
-            <div className="text-[10px] text-slate-500">
+            <div className="text-[10px] font-mono tabular-nums text-zinc-500">
               {t.bestAo5Label}: {formatTimerMs(stats.bestAo5Ms, 2)}
             </div>
           )}
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 shadow-sm">
-          <div className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+        <div className="bg-[var(--studio-surface)] p-2.5 sm:p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
             {t.ao12Label}
           </div>
-          <div data-testid="stat-ao12" className="text-base font-black font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">
+          <div
+            data-testid="stat-ao12"
+            className="text-base font-black font-mono tabular-nums text-zinc-950 dark:text-zinc-100 mt-0.5"
+          >
             {formatTimerMs(stats.currentAo12Ms, 2)}
           </div>
           {stats.bestAo12Ms !== null && (
-            <div className="text-[10px] text-slate-500">
+            <div className="text-[10px] font-mono tabular-nums text-zinc-500">
               {t.bestAo12Label}: {formatTimerMs(stats.bestAo12Ms, 2)}
             </div>
           )}
         </div>
 
-        <div className="rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 shadow-sm">
-          <div className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+        <div className="bg-[var(--studio-surface)] p-2.5 sm:p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
             {t.meanLabel}
           </div>
-          <div className="text-base font-black font-mono text-slate-800 dark:text-slate-100 mt-0.5">
+          <div className="text-base font-black font-mono tabular-nums text-zinc-950 dark:text-zinc-100 mt-0.5">
             {formatTimerMs(stats.sessionMeanMs, 2)}
           </div>
-          <div className="text-[10px] text-slate-500">{t.solvesCount(stats.count)}</div>
+          <div className="text-[10px] font-mono tabular-nums text-zinc-500">
+            {t.solvesCount(stats.count)}
+          </div>
         </div>
       </div>
 
       {/* Solution & Formula Reconstruction Card for Active / Selected Scramble */}
-      <div
-        data-testid="timer-solver-card"
-        className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-3"
-      >
+      <div data-testid="timer-solver-card" className="studio-card p-3.5 sm:p-4 space-y-3">
         <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+            <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-zinc-700 dark:text-zinc-200 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
               {t.solverCardTitle}
             </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
               {t.solverCardSubtitle}
             </p>
           </div>
@@ -628,17 +636,19 @@ export const TimerPanel: React.FC = () => {
             <div className="flex items-center gap-1.5 shrink-0">
               <span
                 data-testid="timer-solution-badge"
-                className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/30"
+                className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold tabular-nums bg-[#0066FF]/[0.08] text-[#0066FF] border border-[#0066FF]/25 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/30"
               >
                 {totalSolSteps} {t.stepsUnit}
               </span>
               {solveDurationMs !== null && (
-                <span className="text-[11px] text-slate-500">{solveDurationMs}ms</span>
+                <span className="text-[11px] font-mono tabular-nums text-zinc-500">
+                  {solveDurationMs}ms
+                </span>
               )}
               <button
                 type="button"
                 onClick={() => setMode('solve')}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-[var(--studio-subtle)] hover:bg-zinc-200/70 border border-zinc-200 text-zinc-700 dark:border-zinc-800 dark:hover:bg-zinc-800 dark:text-zinc-200 btn-tactile cursor-pointer"
               >
                 <ExternalLink className="w-3 h-3" />
                 {t.openFullSolver}
@@ -665,16 +675,16 @@ export const TimerPanel: React.FC = () => {
                     setSolverAlgorithm(alg);
                   }
                 }}
-                className={`px-1.5 py-1.5 rounded-xl border text-center transition cursor-pointer disabled:opacity-40 ${
+                className={`px-1.5 py-1.5 rounded-lg border text-center btn-tactile cursor-pointer disabled:opacity-40 ${
                   active
-                    ? 'bg-sky-50 border-sky-500 text-sky-700 ring-1 ring-sky-400/30 dark:bg-sky-500/15 dark:border-sky-400 dark:text-sky-300'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400 dark:bg-slate-950/60 dark:border-slate-800 dark:text-slate-300 dark:hover:border-slate-600'
+                    ? 'bg-[#0066FF]/[0.09] border-[#0066FF] text-[#0066FF] dark:bg-blue-500/15 dark:border-blue-400 dark:text-blue-300'
+                    : 'bg-[var(--studio-subtle)] border-zinc-200 text-zinc-700 hover:border-zinc-400 dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600'
                 }`}
               >
                 <div className="text-[11px] font-bold truncate">
                   {alg === 'cfop' ? 'CFOP' : alg === 'zz' ? 'ZZ' : alg === 'lbl' ? 'LBL' : meta.name}
                 </div>
-                <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-[9px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
                   {meta.badge}
                 </div>
               </button>
@@ -690,7 +700,7 @@ export const TimerPanel: React.FC = () => {
             disabled={isBusy || isSolving}
             onClick={() => void solveTimerScramble()}
             data-testid="timer-solve-btn"
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 disabled:opacity-50 text-white shadow-md transition cursor-pointer"
+            className="min-h-[44px] w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-[#0066FF] hover:bg-[#1D74FF] disabled:opacity-50 text-white btn-tactile cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             {isSolving ? t.solvingBtn : t.solveScrambleBtn}
@@ -698,7 +708,7 @@ export const TimerPanel: React.FC = () => {
         ) : (
           <div className="space-y-2.5">
             {/* Active Move Step + 3D Transport Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 studio-inset p-2.5">
               {isSolCompleted ? (
                 <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -707,14 +717,14 @@ export const TimerPanel: React.FC = () => {
               ) : (
                 currentSolMove && (
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-8 h-8 rounded-lg bg-sky-100 border border-sky-300 text-sky-700 dark:bg-sky-500/15 dark:border-sky-400/40 dark:text-sky-300 flex items-center justify-center text-sm font-black shrink-0">
+                    <span className="w-8 h-8 rounded-lg bg-[#0066FF] text-white flex items-center justify-center text-sm font-mono font-black shrink-0">
                       {currentSolMove}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[10px] font-semibold uppercase text-slate-500">
+                      <div className="text-[10px] font-mono tabular-nums font-semibold uppercase text-zinc-500">
                         {playbackText.nextStepLabel(playbackIndex + 1, totalSolSteps)}
                       </div>
-                      <div className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                      <div className="text-xs font-medium text-zinc-800 dark:text-zinc-100 truncate">
                         {getMoveDescription(currentSolMove, language)}
                       </div>
                     </div>
@@ -728,7 +738,7 @@ export const TimerPanel: React.FC = () => {
                   onClick={() => jumpToStep(0)}
                   disabled={playbackIndex === 0 && !activeAnimation}
                   title={playbackText.toStart}
-                  className="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-40 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white hover:bg-zinc-200/70 disabled:opacity-40 border border-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 btn-tactile cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                 </button>
@@ -737,7 +747,7 @@ export const TimerPanel: React.FC = () => {
                   onClick={stepBackward}
                   disabled={playbackIndex === 0 || !!activeAnimation}
                   title={playbackText.prevStep}
-                  className="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-40 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white hover:bg-zinc-200/70 disabled:opacity-40 border border-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 btn-tactile cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -745,7 +755,7 @@ export const TimerPanel: React.FC = () => {
                   type="button"
                   onClick={togglePlay}
                   data-testid="timer-play-btn"
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-bold text-xs transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0066FF] hover:bg-[#1D74FF] text-white font-semibold text-xs btn-tactile cursor-pointer"
                 >
                   {isPlaying ? (
                     <>
@@ -765,7 +775,7 @@ export const TimerPanel: React.FC = () => {
                   disabled={playbackIndex >= totalSolSteps || !!activeAnimation}
                   title={playbackText.nextStep}
                   data-testid="timer-step-fwd-btn"
-                  className="p-1.5 rounded-lg bg-white hover:bg-slate-200 disabled:opacity-40 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white hover:bg-zinc-200/70 disabled:opacity-40 border border-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 btn-tactile cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -773,16 +783,16 @@ export const TimerPanel: React.FC = () => {
             </div>
 
             {/* Selectable Formula String + Copy */}
-            <div className="rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800 p-2.5 space-y-1.5">
+            <div className="studio-inset p-2.5 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
                   {t.formulaLabel}
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleCopyFormula()}
                   data-testid="timer-copy-formula-btn"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 btn-tactile cursor-pointer"
                 >
                   {copiedFormula ? (
                     <>
@@ -799,7 +809,7 @@ export const TimerPanel: React.FC = () => {
               </div>
               <div
                 data-testid="timer-formula-text"
-                className="font-mono text-xs font-semibold text-slate-800 dark:text-sky-200 leading-relaxed select-all break-words"
+                className="font-mono tabular-nums text-xs font-semibold text-zinc-800 dark:text-zinc-200 leading-relaxed select-all break-words"
               >
                 {formulaString}
               </div>
@@ -812,11 +822,8 @@ export const TimerPanel: React.FC = () => {
                   if (st.moves.length === 0) return null;
                   const stageTitle = language === 'en' ? st.titleEn : st.titleVi;
                   return (
-                    <div
-                      key={st.id}
-                      className="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 p-2"
-                    >
-                      <div className="text-[10px] font-bold text-sky-700 dark:text-sky-300 mb-1">
+                    <div key={st.id} className="studio-inset p-2">
+                      <div className="text-[10px] font-bold text-[#0066FF] dark:text-blue-400 mb-1">
                         {stageTitle} ({st.moves.length})
                       </div>
                       <div className="flex flex-wrap gap-1">
@@ -829,12 +836,12 @@ export const TimerPanel: React.FC = () => {
                               key={idx}
                               type="button"
                               onClick={() => jumpToStep(idx)}
-                              className={`px-1.5 py-0.5 rounded text-[11px] font-bold border transition cursor-pointer ${
+                              className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-bold border btn-tactile cursor-pointer ${
                                 isCur
-                                  ? 'bg-sky-500 text-white dark:text-slate-950 border-sky-400'
+                                  ? 'bg-[#0066FF] text-white border-[#0066FF]'
                                   : isDone
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700'
+                                  ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/35 dark:text-emerald-300'
+                                  : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-400 dark:bg-zinc-900 dark:text-zinc-300 dark:border-zinc-800'
                               }`}
                             >
                               {m}
@@ -856,12 +863,12 @@ export const TimerPanel: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => jumpToStep(idx)}
-                      className={`min-w-[30px] px-2 py-0.5 rounded text-[11px] font-bold border transition cursor-pointer ${
+                      className={`min-w-[30px] px-2 py-0.5 rounded text-[11px] font-mono font-bold border btn-tactile cursor-pointer ${
                         isCur
-                          ? 'bg-sky-500 text-white dark:text-slate-950 border-sky-400'
+                          ? 'bg-[#0066FF] text-white border-[#0066FF]'
                           : isDone
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800'
+                          ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/35 dark:text-emerald-300'
+                          : 'bg-[var(--studio-subtle)] text-zinc-700 border-zinc-200 hover:border-zinc-400 dark:text-zinc-300 dark:border-zinc-800'
                       }`}
                     >
                       {m}
@@ -875,10 +882,10 @@ export const TimerPanel: React.FC = () => {
       </div>
 
       {/* Sparkline + Session Solve History */}
-      <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3 sm:p-4 shadow-sm dark:shadow-lg space-y-2.5">
+      <div className="studio-card p-3.5 sm:p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <Flag className="w-3.5 h-3.5 text-sky-500" />
+          <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
+            <Flag className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
             {t.historyTitle}
           </h3>
 
@@ -887,7 +894,7 @@ export const TimerPanel: React.FC = () => {
               type="button"
               onClick={clearTimerSolves}
               data-testid="clear-timer-history-btn"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-600 dark:bg-slate-800 dark:hover:bg-rose-500/20 dark:text-slate-300 dark:hover:text-rose-300 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-[var(--studio-subtle)] hover:bg-rose-500/15 border border-zinc-200 dark:border-zinc-800 text-zinc-600 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-300 btn-tactile cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               {t.clearAll}
@@ -898,11 +905,11 @@ export const TimerPanel: React.FC = () => {
         {sparkPoints && (
           <svg
             viewBox="0 0 300 54"
-            className="w-full h-12 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800"
+            className="w-full h-12 rounded-lg bg-[var(--studio-subtle)] border border-zinc-200 dark:border-zinc-800"
           >
             <polyline
               fill="none"
-              stroke="#38bdf8"
+              stroke="#0066FF"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -912,7 +919,7 @@ export const TimerPanel: React.FC = () => {
         )}
 
         {timerSolves.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400 py-3 text-center">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 py-3 text-center">
             {t.emptyHistory}
           </p>
         ) : (
@@ -922,19 +929,19 @@ export const TimerPanel: React.FC = () => {
               return (
                 <div
                   key={solve.id}
-                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 text-xs"
+                  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg studio-inset text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[11px] font-semibold text-slate-400 w-6 shrink-0">
+                    <span className="text-[11px] font-mono tabular-nums font-semibold text-zinc-400 w-6 shrink-0">
                       #{solveNumber}
                     </span>
                     <span
-                      className={`font-mono font-bold shrink-0 ${
+                      className={`font-mono tabular-nums font-bold shrink-0 ${
                         solve.penalty === 'DNF'
                           ? 'text-rose-600 dark:text-rose-400'
                           : solve.penalty === '+2'
                           ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-slate-900 dark:text-slate-100'
+                          : 'text-zinc-900 dark:text-zinc-100'
                       }`}
                     >
                       {formatSolveDisplay(solve)}
@@ -943,7 +950,7 @@ export const TimerPanel: React.FC = () => {
                       type="button"
                       onClick={() => loadTimerScrambleToCube(solve.scramble)}
                       title={t.previewScrambleTitle}
-                      className="text-[10px] font-mono text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-300 truncate text-left cursor-pointer"
+                      className="text-[10px] font-mono text-zinc-500 hover:text-[#0066FF] dark:text-zinc-400 dark:hover:text-blue-400 truncate text-left cursor-pointer"
                     >
                       {solve.scramble}
                     </button>
@@ -956,7 +963,7 @@ export const TimerPanel: React.FC = () => {
                       data-testid={`timer-history-solve-${idx}`}
                       onClick={() => void solveTimerScramble(solverAlgorithm, solve.scramble)}
                       title={t.solveScrambleBtn}
-                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 dark:bg-sky-500/15 dark:hover:bg-sky-500/25 dark:border-sky-500/30 dark:text-sky-300 transition cursor-pointer disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#0066FF]/[0.08] hover:bg-[#0066FF]/[0.15] border border-[#0066FF]/25 text-[#0066FF] dark:bg-blue-500/15 dark:hover:bg-blue-500/25 dark:border-blue-500/30 dark:text-blue-300 btn-tactile cursor-pointer disabled:opacity-40"
                     >
                       <Sparkles className="w-2.5 h-2.5" />
                       {t.historySolveBtn}
@@ -966,10 +973,10 @@ export const TimerPanel: React.FC = () => {
                       onClick={() =>
                         updateTimerSolvePenalty(solve.id, solve.penalty === '+2' ? 'OK' : '+2')
                       }
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold cursor-pointer ${
                         solve.penalty === '+2'
                           ? 'bg-amber-500 text-white'
-                          : 'text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800'
+                          : 'text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800'
                       }`}
                     >
                       +2
@@ -979,10 +986,10 @@ export const TimerPanel: React.FC = () => {
                       onClick={() =>
                         updateTimerSolvePenalty(solve.id, solve.penalty === 'DNF' ? 'OK' : 'DNF')
                       }
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold cursor-pointer ${
                         solve.penalty === 'DNF'
-                          ? 'bg-rose-500 text-white'
-                          : 'text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800'
+                          ? 'bg-rose-600 text-white'
+                          : 'text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800'
                       }`}
                     >
                       DNF
@@ -990,7 +997,7 @@ export const TimerPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => deleteTimerSolve(solve.id)}
-                      className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
+                      className="p-1 text-zinc-400 hover:text-rose-500 cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                     </button>

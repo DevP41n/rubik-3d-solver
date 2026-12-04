@@ -17,7 +17,7 @@ export const SolverPicker: React.FC<SolverPickerProps> = ({ onSelect }) => {
   const activeMeta = solversText[solverAlgorithm];
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
         {SOLVER_ORDER.map((id) => {
           const meta = solversText[id];
@@ -30,22 +30,22 @@ export const SolverPicker: React.FC<SolverPickerProps> = ({ onSelect }) => {
                 setSolverAlgorithm(id);
                 onSelect?.(id);
               }}
-              className={`flex flex-col items-start px-2.5 py-2 rounded-xl border text-left transition cursor-pointer last:col-span-2 sm:last:col-span-1 ${
+              className={`btn-tactile flex flex-col items-start px-3 py-2 rounded-lg border text-left cursor-pointer last:col-span-2 sm:last:col-span-1 ${
                 isSelected
-                  ? 'bg-sky-50 border-sky-500 ring-2 ring-sky-400/25 dark:bg-sky-500/15 dark:border-sky-400'
-                  : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-950/70 dark:border-slate-800 dark:hover:border-slate-600'
+                  ? 'bg-[#0066FF]/8 border-[#0066FF] dark:bg-blue-500/12 dark:border-blue-500'
+                  : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:hover:border-zinc-700'
               }`}
             >
               <span
                 className={`text-xs font-bold leading-tight ${
                   isSelected
-                    ? 'text-sky-700 dark:text-sky-300'
-                    : 'text-slate-800 dark:text-slate-200'
+                    ? 'text-[#0066FF] dark:text-blue-400'
+                    : 'text-zinc-900 dark:text-zinc-100'
                 }`}
               >
                 {meta.name}
               </span>
-              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+              <span className="text-[11px] font-mono font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
                 {meta.badge}
               </span>
             </button>
@@ -53,7 +53,7 @@ export const SolverPicker: React.FC<SolverPickerProps> = ({ onSelect }) => {
         })}
       </div>
 
-      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug px-0.5">
+      <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed px-0.5">
         {activeMeta.desc}
       </p>
     </div>

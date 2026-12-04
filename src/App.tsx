@@ -41,17 +41,30 @@ const TimerPanel = React.lazy(() =>
   import('./components/TimerPanel').then((m) => ({ default: m.TimerPanel })),
 );
 
+const BrandMark: React.FC = () => (
+  <svg
+    viewBox="0 0 32 32"
+    className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-950 p-1"
+    aria-hidden="true"
+  >
+    <rect x="2" y="2" width="12.5" height="12.5" rx="2.5" fill="#0066FF" />
+    <rect x="17.5" y="2" width="12.5" height="12.5" rx="2.5" fill="#F4F4F5" />
+    <rect x="2" y="17.5" width="12.5" height="12.5" rx="2.5" fill="#22C55E" />
+    <rect x="17.5" y="17.5" width="12.5" height="12.5" rx="2.5" fill="#EF4444" />
+  </svg>
+);
+
 const SceneSkeleton: React.FC = () => (
-  <div className="w-full h-full min-h-[210px] sm:min-h-[340px] rounded-2xl bg-slate-200/70 dark:bg-slate-900/80 border border-slate-300/70 dark:border-slate-800 flex items-center justify-center animate-pulse">
-    <Box className="w-8 h-8 text-sky-500/60" />
+  <div className="w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl bg-zinc-200/70 dark:bg-[#111317] border border-zinc-200 dark:border-zinc-800 flex items-center justify-center animate-pulse">
+    <Box className="w-7 h-7 text-zinc-400 dark:text-zinc-600" />
   </div>
 );
 
 const PanelSkeleton: React.FC = () => (
-  <div className="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-6 space-y-3 animate-pulse">
-    <div className="h-5 w-44 rounded bg-slate-200 dark:bg-slate-800" />
-    <div className="h-24 w-full rounded-xl bg-slate-100 dark:bg-slate-800/60" />
-    <div className="h-10 w-full rounded-xl bg-slate-100 dark:bg-slate-800/60" />
+  <div className="studio-card p-5 space-y-3 animate-pulse">
+    <div className="h-5 w-44 rounded bg-zinc-200 dark:bg-zinc-800" />
+    <div className="h-24 w-full rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+    <div className="h-10 w-full rounded-lg bg-zinc-100 dark:bg-zinc-900" />
   </div>
 );
 
@@ -197,27 +210,25 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-dvh flex flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-              <Box className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-            </div>
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate sm:overflow-visible sm:whitespace-nowrap">
+    <div className="min-h-dvh flex flex-col bg-[#F4F5F7] text-zinc-950 dark:bg-[#090A0C] dark:text-zinc-100 transition-colors duration-150">
+      {/* Top Navbar — solid studio ground + 1px hairline */}
+      <header className="sticky top-0 z-30 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0D0F12]">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 h-12 sm:h-14 flex items-center justify-between gap-2 xl:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <BrandMark />
+            <div>
+              <h1 className="text-sm sm:text-[15px] font-bold tracking-tight text-zinc-950 dark:text-zinc-50 leading-tight whitespace-nowrap">
                 <span>Rubik 3D Solver</span>
                 <span className="hidden min-[410px]:inline"> &amp; Trainer</span>
               </h1>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block lg:hidden 2xl:block truncate">
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 hidden sm:block lg:hidden 2xl:block truncate">
                 {t.appSubtitle}
               </p>
             </div>
           </div>
 
           {/* Desktop Inline Mode Tabs */}
-          <nav className="hidden lg:flex items-center gap-0.5 2xl:gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0">
+          <nav className="hidden lg:flex items-center gap-0.5 2xl:gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#14171D] border border-zinc-200 dark:border-zinc-800 shrink-0">
             {navTabs.map((tab) => {
               const active = mode === tab.id;
               return (
@@ -225,10 +236,10 @@ export const App: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setMode(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                  className={`btn-tactile inline-flex items-center gap-1 xl:gap-1.5 px-2 xl:px-2.5 2xl:px-3 py-1.5 rounded-md text-[11px] xl:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-sky-500 text-white dark:text-slate-950 shadow'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-white dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'
+                      ? 'bg-zinc-950 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/70'
                   }`}
                 >
                   {tab.icon}
@@ -238,26 +249,26 @@ export const App: React.FC = () => {
             })}
           </nav>
 
-          {/* Right Controls: Worker pill + Sound + Language toggle + Theme toggle */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Right Controls: Worker status + Sound + Language + Theme */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <div
-              className="flex xl:hidden items-center justify-center p-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+              className="flex 2xl:hidden items-center justify-center w-8 h-8 rounded-lg bg-zinc-100 dark:bg-[#14171D] border border-zinc-200 dark:border-zinc-800"
               title={solverReady ? t.workerReady : t.workerLoading}
               aria-label={solverReady ? t.workerReady : t.workerLoading}
             >
-              <Cpu
-                className={`w-3.5 h-3.5 ${
-                  solverReady ? 'text-emerald-500 dark:text-emerald-400' : 'text-amber-500 animate-pulse'
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  solverReady ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
                 }`}
               />
             </div>
-            <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px]">
+            <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-zinc-100 dark:bg-[#14171D] border border-zinc-200 dark:border-zinc-800 text-[11px] font-medium">
               <Cpu
                 className={`w-3.5 h-3.5 ${
-                  solverReady ? 'text-emerald-500 dark:text-emerald-400' : 'text-amber-500 animate-pulse'
+                  solverReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500 animate-pulse'
                 }`}
               />
-              <span className={solverReady ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}>
+              <span className={solverReady ? 'text-zinc-700 dark:text-zinc-300' : 'text-zinc-500 dark:text-zinc-400'}>
                 {solverReady ? t.workerReady : t.workerLoading}
               </span>
             </div>
@@ -268,12 +279,12 @@ export const App: React.FC = () => {
               title={soundEnabled ? t.soundMuteTooltip : t.soundUnmuteTooltip}
               aria-label={soundEnabled ? t.soundMuteTooltip : t.soundUnmuteTooltip}
               data-testid="sound-toggle-btn"
-              className="inline-flex items-center justify-center p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 transition cursor-pointer"
+              className="btn-tactile inline-flex items-center justify-center w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer"
             >
               {soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+                <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               ) : (
-                <VolumeX className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                <VolumeX className="w-4 h-4 text-zinc-400 dark:text-zinc-500" />
               )}
             </button>
 
@@ -282,9 +293,9 @@ export const App: React.FC = () => {
               onClick={toggleLanguage}
               title={t.langTooltip}
               aria-label={t.langTooltip}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 transition cursor-pointer"
+              className="btn-tactile inline-flex items-center gap-1 px-2.5 h-8 rounded-lg text-xs font-mono font-bold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-800 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer"
             >
-              <Languages className="w-3.5 h-3.5 text-sky-500" />
+              <Languages className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>{language.toUpperCase()}</span>
             </button>
 
@@ -293,12 +304,12 @@ export const App: React.FC = () => {
               onClick={toggleTheme}
               title={theme === 'dark' ? t.themeToLight : t.themeToDark}
               aria-label={theme === 'dark' ? t.themeToLight : t.themeToDark}
-              className="inline-flex items-center justify-center p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 transition cursor-pointer"
+              className="btn-tactile inline-flex items-center justify-center w-8 h-8 rounded-lg bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
               ) : (
-                <Moon className="w-4 h-4 text-indigo-600" />
+                <Moon className="w-4 h-4 text-zinc-700" />
               )}
             </button>
           </div>
@@ -306,17 +317,17 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Split Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-2 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:py-4 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-start">
+      <main className="flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-6 lg:px-8 pt-3 pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
         {/* 3D Interactive Cube Viewport */}
         <section
           className={
             isCubeFullscreen
-              ? 'fixed inset-0 z-50 h-dvh w-screen bg-slate-100 dark:bg-slate-950 p-2 sm:p-4 pb-safe flex flex-col'
+              ? 'fixed inset-0 z-50 h-dvh w-screen bg-[#F4F5F7] dark:bg-[#090A0C] p-2 sm:p-4 pb-safe flex flex-col'
               : `lg:col-span-7 xl:col-span-7 flex flex-col gap-1.5 ${
                   isMobileCubePinned && !isMobileCubeCollapsed
-                    ? 'sticky top-[49px] sm:top-[58px] z-20 -mx-3 px-3 pt-1 pb-1.5 bg-slate-100/95 dark:bg-slate-950/95 backdrop-blur-sm sm:mx-0 sm:px-0 lg:bg-transparent lg:backdrop-blur-none lg:p-0'
+                    ? 'sticky top-[48px] sm:top-[56px] z-20 -mx-3 px-3 pt-1 pb-1.5 bg-[#F4F5F7]/95 dark:bg-[#090A0C]/95 backdrop-blur-sm sm:mx-0 sm:px-0 lg:bg-transparent lg:backdrop-blur-none lg:p-0'
                     : ''
-                } lg:h-[calc(100vh-110px)] lg:sticky lg:top-[76px]`
+                } lg:h-[calc(100dvh-96px)] lg:sticky lg:top-[76px]`
           }
         >
           <div
@@ -337,51 +348,51 @@ export const App: React.FC = () => {
 
           {/* Mobile 3D Viewport Controls (Pin / Collapse) */}
           {!isCubeFullscreen && (
-            <div className="flex lg:hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-sm text-[11px]">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 truncate">
-              <Box className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-              <span className="truncate">{t.mobileViewport.previewLabel}</span>
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
-              {!isMobileCubeCollapsed && (
+            <div className="flex lg:hidden items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#111317] border border-zinc-200 dark:border-zinc-800 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-600 dark:text-zinc-300 truncate">
+                <Box className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400 shrink-0" />
+                <span className="truncate">{t.mobileViewport.previewLabel}</span>
+              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {!isMobileCubeCollapsed && (
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileCubePinned((v) => !v)}
+                    data-testid="mobile-cube-pin-btn"
+                    className={`btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md font-semibold border cursor-pointer ${
+                      isMobileCubePinned
+                        ? 'bg-[#0066FF]/10 border-[#0066FF]/40 text-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-400'
+                        : 'bg-zinc-100 border-zinc-200 text-zinc-600 dark:bg-zinc-800/80 dark:border-zinc-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    {isMobileCubePinned ? <Pin className="w-3 h-3" /> : <PinOff className="w-3 h-3" />}
+                    <span>{isMobileCubePinned ? t.mobileViewport.pinCube : t.mobileViewport.unpinCube}</span>
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => setIsMobileCubePinned((v) => !v)}
-                  data-testid="mobile-cube-pin-btn"
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg font-semibold border transition cursor-pointer ${
-                    isMobileCubePinned
-                      ? 'bg-sky-50 border-sky-300 text-sky-700 dark:bg-sky-500/15 dark:border-sky-500/40 dark:text-sky-300'
-                      : 'bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300'
-                  }`}
+                  onClick={() => setIsMobileCubeCollapsed((v) => !v)}
+                  data-testid="mobile-cube-collapse-btn"
+                  className="btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md font-semibold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-700 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
                 >
-                  {isMobileCubePinned ? <Pin className="w-3 h-3" /> : <PinOff className="w-3 h-3" />}
-                  <span>{isMobileCubePinned ? t.mobileViewport.pinCube : t.mobileViewport.unpinCube}</span>
+                  {isMobileCubeCollapsed ? (
+                    <>
+                      <ChevronDown className="w-3 h-3" />
+                      <span>{t.mobileViewport.expandCube}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronUp className="w-3 h-3" />
+                      <span>{t.mobileViewport.collapseCube}</span>
+                    </>
+                  )}
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setIsMobileCubeCollapsed((v) => !v)}
-                data-testid="mobile-cube-collapse-btn"
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 transition cursor-pointer"
-              >
-                {isMobileCubeCollapsed ? (
-                  <>
-                    <ChevronDown className="w-3 h-3" />
-                    <span>{t.mobileViewport.expandCube}</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronUp className="w-3 h-3" />
-                    <span>{t.mobileViewport.collapseCube}</span>
-                  </>
-                )}
-              </button>
+              </div>
             </div>
-          </div>
           )}
         </section>
 
-        {/* Right Control Column */}
+        {/* Right Workbench Column */}
         <section className="lg:col-span-5 xl:col-span-5 space-y-4 lg:pb-8">
           {mode === 'paint' && <ColorPalette />}
           {mode === 'solve' && (
@@ -411,7 +422,7 @@ export const App: React.FC = () => {
       <nav
         aria-label="Mobile navigation"
         data-testid="mobile-bottom-nav"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.45)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0D0F12] pb-safe"
       >
         <div className="max-w-lg mx-auto grid grid-cols-5 gap-1 px-1.5 pt-1.5">
           {navTabs.map((tab) => {
@@ -422,13 +433,13 @@ export const App: React.FC = () => {
                 type="button"
                 data-testid={`mobile-tab-${tab.id}`}
                 onClick={() => setMode(tab.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-xl text-[10px] font-bold transition cursor-pointer ${
+                className={`btn-tactile flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
                   active
-                    ? 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400'
-                    : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                    ? 'bg-[#0066FF]/10 text-[#0066FF] dark:bg-blue-500/15 dark:text-blue-400'
+                    : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
                 }`}
               >
-                <span className={active ? 'scale-105 transition-transform' : ''}>{tab.icon}</span>
+                <span>{tab.icon}</span>
                 <span className="truncate max-w-full leading-tight">{tab.mobileLabel}</span>
               </button>
             );
