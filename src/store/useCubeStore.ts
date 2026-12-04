@@ -151,6 +151,7 @@ interface CubeStoreState {
   setNetModalOpen: (open: boolean) => void;
 
   paintSticker: (index: number, colorOverride?: StickerColor) => void;
+  applyScannedFace: (face: FaceName, colors: readonly StickerColor[]) => void;
   undoPaint: () => void;
   resetSolved: () => void;
   clearStickers: () => void;
@@ -571,6 +572,46 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
         cubeState: next,
         selectedStickerIndex: index,
         ...(wizardMatchIdx >= 0 ? { paintWizardStep: wizardMatchIdx } : {}),
+        paintHistory: [...s.paintHistory.slice(-59), prev],
+        validation: nextValidation,
+        solutionStartState: null,
+        solutionMoves: [],
+        solutionStages: null,
+        playbackIndex: 0,
+        solveError: null,
+      });
+    },
+
+    applyScannedFace: (face, colors) => {
+      const s = get();
+      if (s.mode !== 'paint' || s.activeAnimation || colors.length !== 9) return;
+      const faceOffset = FACE_ORDER.indexOf(face) * 9;
+      if (faceOffset < 0) return;
+
+      const prev = s.cubeState.slice();
+      const next = s.cubeState.slice();
+      let changed = false;
+
+      for (let localIdx = 0; localIdx < 9; localIdx++) {
+        const globalIdx = faceOffset + localIdx;
+        if (s.lockCenters && isCenterIndex(globalIdx)) continue;
+        if (next[globalIdx] !== colors[localIdx]) {
+          next[globalIdx] = colors[localIdx];
+          changed = true;
+        }
+      }
+
+      if (!changed) return;
+
+      const nextValidation = recomputeValidation(next);
+      playPaintTapSound(s.soundEnabled);
+      if (!s.validation.valid && nextValidation.valid) {
+        playSuccessChime(s.soundEnabled);
+      }
+
+      set({
+        cubeState: next,
+        paintWizardActive: false,
         paintHistory: [...s.paintHistory.slice(-59), prev],
         validation: nextValidation,
         solutionStartState: null,

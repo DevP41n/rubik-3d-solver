@@ -120,9 +120,11 @@ export const UI_TEXT = {
         L: 'Trái (tâm Cam)',
         D: 'Dưới (tâm Vàng)',
       },
-      tabFree3D: 'Tô tự do (3D)',
-      tabByCenter: 'Tô theo tâm (6 mặt)',
+      tabFree3D: 'Tô tự do',
+      tabByCenter: 'Tô theo tâm',
+      tabCamera: 'Quét Camera',
       centerTabSubtitle: 'Chọn mặt theo màu ô trung tâm bên dưới, rồi tô 8 ô xung quanh (đồng bộ 2 chiều với khối 3D)',
+      cameraTabSubtitle: 'Đưa từng mặt Rubik vào khung lưới camera (hoặc tải ảnh lên) để quét tự động 9 ô màu lên khối 3D',
       centerTileBadge: 'Tâm',
       centerBrushLabel: 'Cọ màu đang chọn (phím 1–6):',
       nextFaceBtn: 'Mặt tiếp theo',
@@ -132,6 +134,39 @@ export const UI_TEXT = {
       edgeLeft: 'Trái',
       edgeRight: 'Phải',
       centerLabelPrefix: 'Tâm',
+    },
+
+    camera: {
+      title: 'Quét mặt Rubik qua Camera',
+      facingHint: (face: string, centerName: string) =>
+        `Canh mặt tâm ${centerName} (${face}) lấp vừa khung lưới 3×3`,
+      startBtn: 'Bật Camera',
+      stopBtn: 'Tắt Camera',
+      retryBtn: 'Thử lại Camera',
+      switchCameraBtn: 'Đổi cam',
+      mirrorBtn: 'Lật gương',
+      uploadBtn: 'Tải ảnh lên',
+      captureBtn: (face: string) => `Chụp mặt ${face}`,
+      captureNextBtn: (face: string, nextFace: string) => `Chụp ${face} → Sang ${nextFace}`,
+      calibrateBtn: 'Lấy mẫu tâm',
+      resetCalBtn: 'Reset mẫu màu',
+      calBadge: (count: number) => `Đã lấy mẫu ${count}/6 màu`,
+      startingCamera: 'Đang mở luồng camera...',
+      cameraUnavailable:
+        'Không tìm thấy thiết bị Camera khả dụng trong trình duyệt này. Nếu đang mở bằng tab nhúng trong IDE, hãy mở link ở Chrome / Edge ngoài hoặc bấm "Tải ảnh lên".',
+      cameraPermissionDenied:
+        'Quyền Camera bị chặn hoặc không khả dụng trong khung nhúng. Hãy cấp quyền Camera trên Chrome / Edge ngoài (hoặc trên bản HTTPS Vercel), hoặc dùng nút bên dưới.',
+      cameraBusy:
+        'Không đọc được luồng Camera (webcam USB có thể bị lỏng/chưa cắm, lỗi driver, hoặc đang bị app khác như Zoom/Meet/Camera app chiếm). Hãy kiểm tra cổng USB hoặc dùng nút Chụp/Tải ảnh bên dưới.',
+      cameraHttpsRequired:
+        'Trình duyệt di động yêu cầu HTTPS (hoặc localhost) để dùng Camera trực tiếp. Hãy mở link Vercel HTTPS hoặc bấm "Chụp bằng máy ảnh".',
+      captureNativeBtn: 'Chụp bằng máy ảnh',
+      cameraSelectLabel: 'Nguồn camera:',
+      livePreviewLabel: 'Xem trước nhận diện:',
+      resultGridLabel: 'Ô đã áp lên khối 3D (chạm ô ngoài để sửa màu nếu lóa sáng):',
+      reclassifyBtn: (count: number) => `Phân tích lại (${count}/6 tâm)`,
+      scannedCount: (count: number) => `Đã quét ${count}/6 mặt`,
+      centerAutoNote: 'Mỗi lần chụp mặt sẽ tự động lưu màu tâm để bù ánh sáng phòng.',
     },
 
     net2d: {
@@ -381,9 +416,11 @@ export const UI_TEXT = {
         L: 'Left (Orange center)',
         D: 'Bottom (Yellow center)',
       },
-      tabFree3D: 'Free 3D Paint',
-      tabByCenter: 'By Center Color',
+      tabFree3D: 'Free 3D',
+      tabByCenter: 'By Center',
+      tabCamera: 'Camera Scan',
       centerTabSubtitle: 'Pick a face by its center color, then tap its 8 surrounding stickers (live 2-way sync with 3D)',
+      cameraTabSubtitle: 'Align each cube face inside the 3×3 viewfinder (or upload a photo) to detect and apply all 9 stickers automatically',
       centerTileBadge: 'Center',
       centerBrushLabel: 'Active color brush (keys 1–6):',
       nextFaceBtn: 'Next face',
@@ -393,6 +430,39 @@ export const UI_TEXT = {
       edgeLeft: 'Left',
       edgeRight: 'Right',
       centerLabelPrefix: 'Center',
+    },
+
+    camera: {
+      title: 'Camera Face Scanner',
+      facingHint: (face: string, centerName: string) =>
+        `Align the ${centerName} center face (${face}) inside the 3×3 reticle`,
+      startBtn: 'Start Camera',
+      stopBtn: 'Stop Camera',
+      retryBtn: 'Retry Camera',
+      switchCameraBtn: 'Flip Cam',
+      mirrorBtn: 'Mirror',
+      uploadBtn: 'Upload Photo',
+      captureBtn: (face: string) => `Capture ${face}`,
+      captureNextBtn: (face: string, nextFace: string) => `Capture ${face} → Next ${nextFace}`,
+      calibrateBtn: 'Sample Center',
+      resetCalBtn: 'Reset Cal',
+      calBadge: (count: number) => `Calibrated ${count}/6`,
+      startingCamera: 'Connecting to camera...',
+      cameraUnavailable:
+        'No usable camera was found in this browser context. If using an embedded IDE tab, open this page in Chrome / Edge or use "Upload Photo".',
+      cameraPermissionDenied:
+        'Camera permission was denied or blocked by the embedded webview. Allow camera access in Chrome / Edge (or HTTPS Vercel), or use photo capture below.',
+      cameraBusy:
+        'Could not read the camera stream (USB webcam may be unplugged/loose, driver fault, or in use by Zoom/Meet/Camera app). Check USB connection or use photo upload below.',
+      cameraHttpsRequired:
+        'Mobile browsers require HTTPS (or localhost) for live webcam access. Open the HTTPS Vercel URL or tap "Native Camera".',
+      captureNativeBtn: 'Native Camera',
+      cameraSelectLabel: 'Camera source:',
+      livePreviewLabel: 'Live prediction:',
+      resultGridLabel: 'Applied stickers (tap any outer tile to adjust glare if needed):',
+      reclassifyBtn: (count: number) => `Refine All (${count}/6 centers)`,
+      scannedCount: (count: number) => `Scanned ${count}/6 faces`,
+      centerAutoNote: 'Capturing a face auto-calibrates its center color for room lighting.',
     },
 
     net2d: {

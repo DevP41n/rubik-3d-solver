@@ -12,12 +12,14 @@ import {
 } from '../core/cubeModel';
 import { UI_TEXT } from '../i18n/translations';
 import { WIZARD_FACES, WIZARD_LOCAL_SLOTS, WIZARD_SEQUENCE, useCubeStore } from '../store/useCubeStore';
+import { CameraScannerPanel, FACE_NEIGHBORS } from './CameraScannerPanel';
 import { SolverPicker } from './SolverPicker';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Box,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -38,18 +40,6 @@ import {
 
 const FACE_ORDER_PAD: readonly FaceName[] = ['U', 'R', 'F', 'D', 'L', 'B'];
 const CENTER_PICKER_FACES: readonly FaceName[] = ['U', 'F', 'R', 'B', 'L', 'D'];
-
-const FACE_NEIGHBORS: Record<
-  FaceName,
-  { top: FaceName; bottom: FaceName; left: FaceName; right: FaceName }
-> = {
-  U: { top: 'B', bottom: 'F', left: 'L', right: 'R' },
-  F: { top: 'U', bottom: 'D', left: 'L', right: 'R' },
-  R: { top: 'U', bottom: 'D', left: 'F', right: 'B' },
-  B: { top: 'U', bottom: 'D', left: 'R', right: 'L' },
-  L: { top: 'U', bottom: 'D', left: 'B', right: 'F' },
-  D: { top: 'F', bottom: 'B', left: 'L', right: 'R' },
-};
 
 export const ColorPalette: React.FC = () => {
   const language = useCubeStore((s) => s.language);
@@ -81,16 +71,16 @@ export const ColorPalette: React.FC = () => {
   const paintWizardAssignColor = useCubeStore((s) => s.paintWizardAssignColor);
 
   const [showMovePad, setShowMovePad] = useState(false);
-  const [paintTab, setPaintTab] = useState<'3d' | 'center'>('3d');
+  const [paintTab, setPaintTab] = useState<'3d' | 'center' | 'camera'>('3d');
   const [activeCenterFace, setActiveCenterFace] = useState<FaceName>('U');
 
   const t = UI_TEXT[language].palette;
   const counts = getColorCounts(cubeState);
   const errorSet = new Set(validation.highlightedIndices);
 
-  const handleSelectPaintTab = (tab: '3d' | 'center') => {
+  const handleSelectPaintTab = (tab: '3d' | 'center' | 'camera') => {
     setPaintTab(tab);
-    if (tab === 'center') {
+    if (tab === 'center' || tab === 'camera') {
       requestCameraView(activeCenterFace);
     } else {
       requestCameraView('ISO');
@@ -322,7 +312,11 @@ export const ColorPalette: React.FC = () => {
               <div>
                 <h2 className="text-sm font-bold text-zinc-950 dark:text-zinc-50">{t.title}</h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {paintTab === '3d' ? t.subtitle : t.centerTabSubtitle}
+                  {paintTab === '3d'
+                    ? t.subtitle
+                    : paintTab === 'center'
+                    ? t.centerTabSubtitle
+                    : t.cameraTabSubtitle}
                 </p>
               </div>
               <button
@@ -340,13 +334,13 @@ export const ColorPalette: React.FC = () => {
               </button>
             </div>
 
-            {/* Flexible 2-Tab Switcher */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#0D0F12] border border-zinc-200 dark:border-zinc-800">
+            {/* Flexible 3-Tab Switcher: Free 3D | By Center | Camera Scan */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#0D0F12] border border-zinc-200 dark:border-zinc-800">
               <button
                 type="button"
                 data-testid="paint-tab-3d"
                 onClick={() => handleSelectPaintTab('3d')}
-                className={`btn-tactile inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   paintTab === '3d'
                     ? 'bg-white text-zinc-950 border border-zinc-200 dark:bg-zinc-800 dark:text-white dark:border-zinc-700'
                     : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 border border-transparent'
@@ -359,7 +353,7 @@ export const ColorPalette: React.FC = () => {
                 type="button"
                 data-testid="paint-tab-center"
                 onClick={() => handleSelectPaintTab('center')}
-                className={`btn-tactile inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   paintTab === 'center'
                     ? 'bg-white text-zinc-950 border border-zinc-200 dark:bg-zinc-800 dark:text-white dark:border-zinc-700'
                     : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 border border-transparent'
@@ -367,6 +361,19 @@ export const ColorPalette: React.FC = () => {
               >
                 <Grid3x3 className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{t.tabByCenter}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="paint-tab-camera"
+                onClick={() => handleSelectPaintTab('camera')}
+                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                  paintTab === 'camera'
+                    ? 'bg-[#0066FF] text-white border border-[#0066FF]'
+                    : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 border border-transparent'
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{t.tabCamera}</span>
               </button>
             </div>
 
@@ -416,7 +423,7 @@ export const ColorPalette: React.FC = () => {
                   );
                 })}
               </div>
-            ) : (
+            ) : paintTab === 'center' ? (
               <div data-testid="center-paint-panel" className="space-y-3">
                 {/* 6 Face Cards Identified by Center Sticker Color */}
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
@@ -626,6 +633,12 @@ export const ColorPalette: React.FC = () => {
                   );
                 })()}
               </div>
+            ) : (
+              <CameraScannerPanel
+                activeFace={activeCenterFace}
+                onSelectFace={handleSelectCenterFace}
+                renderEdgeHintBadge={renderEdgeHintBadge}
+              />
             )}
 
             {/* Eraser, 2D Net & Wizard Trigger */}

@@ -1,0 +1,937 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  CENTER_INDICES,
+  COLOR_META,
+  DEFAULT_FACE_COLOR,
+  FACE_ORDER,
+  FaceName,
+  SOLID_COLORS,
+  SolidColor,
+  getColorCounts,
+  isCenterIndex,
+} from '../core/cubeModel';
+import {
+  RgbColor,
+  ScannerCalibration,
+  classifyStickerRgb,
+  sample3x3GridFromBuffer,
+} from '../core/colorScanner';
+import { UI_TEXT } from '../i18n/translations';
+import { useCubeStore } from '../store/useCubeStore';
+import {
+  ArrowRight,
+  Camera,
+  CameraOff,
+  Check,
+  FlipHorizontal2,
+  Pipette,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  SwitchCamera,
+  Upload,
+} from 'lucide-react';
+
+const SCAN_FACE_ORDER: readonly FaceName[] = ['U', 'F', 'R', 'B', 'L', 'D'];
+
+export const FACE_NEIGHBORS: Record<
+  FaceName,
+  { top: FaceName; bottom: FaceName; left: FaceName; right: FaceName }
+> = {
+  U: { top: 'B', bottom: 'F', left: 'L', right: 'R' },
+  F: { top: 'U', bottom: 'D', left: 'L', right: 'R' },
+  R: { top: 'U', bottom: 'D', left: 'F', right: 'B' },
+  B: { top: 'U', bottom: 'D', left: 'R', right: 'L' },
+  L: { top: 'U', bottom: 'D', left: 'B', right: 'F' },
+  D: { top: 'F', bottom: 'B', left: 'L', right: 'R' },
+};
+
+const ROI_FRACTION = 0.72;
+const CANVAS_SIZE = 240;
+
+type CameraStatus =
+  | 'idle'
+  | 'starting'
+  | 'active'
+  | 'denied'
+  | 'busy'
+  | 'insecure'
+  | 'unavailable';
+
+interface CameraScannerPanelProps {
+  activeFace: FaceName;
+  onSelectFace: (face: FaceName) => void;
+  renderEdgeHintBadge: (dirLabel: string, neighborFace: FaceName) => React.ReactNode;
+}
+
+export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
+  activeFace,
+  onSelectFace,
+  renderEdgeHintBadge,
+}) => {
+  const language = useCubeStore((s) => s.language);
+  const cubeState = useCubeStore((s) => s.cubeState);
+  const selectedColor = useCubeStore((s) => s.selectedColor);
+  const lockCenters = useCubeStore((s) => s.lockCenters);
+  const validation = useCubeStore((s) => s.validation);
+
+  const setSelectedColor = useCubeStore((s) => s.setSelectedColor);
+  const paintSticker = useCubeStore((s) => s.paintSticker);
+  const applyScannedFace = useCubeStore((s) => s.applyScannedFace);
+
+  const t = UI_TEXT[language].camera;
+  const tp = UI_TEXT[language].palette;
+  const counts = getColorCounts(cubeState);
+  const errorSet = new Set(validation.highlightedIndices);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const workCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const uploadedUrlRef = useRef<string | null>(null);
+
+  const [cameraStatus, setCameraStatus] = useState<CameraStatus>('idle');
+  const [cameraErrorCode, setCameraErrorCode] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [flipHorizontal, setFlipHorizontal] = useState(false);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [restartToken, setRestartToken] = useState(0);
+
+  const [liveColors, setLiveColors] = useState<SolidColor[] | null>(null);
+  const [liveRgbs, setLiveRgbs] = useState<RgbColor[] | null>(null);
+  const [scannedFaces, setScannedFaces] = useState<Partial<Record<FaceName, RgbColor[]>>>({});
+  const [calibration, setCalibration] = useState<ScannerCalibration>({});
+  const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(null);
+
+  uploadedUrlRef.current = uploadedPreviewUrl;
+
+  useEffect(() => {
+    return () => {
+      if (uploadedUrlRef.current) {
+        URL.revokeObjectURL(uploadedUrlRef.current);
+      }
+    };
+  }, []);
+
+  const calibrationRef = useRef<ScannerCalibration>(calibration);
+  calibrationRef.current = calibration;
+
+  const flipRef = useRef<boolean>(flipHorizontal);
+  flipRef.current = flipHorizontal;
+
+  const stopStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
+
+  // Manage live camera stream lifecycle cleanly on mount, facing switch, or unmount.
+  useEffect(() => {
+    if (!cameraEnabled) {
+      stopStream();
+      setCameraStatus('idle');
+      setCameraErrorCode(null);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      setCameraStatus('insecure');
+      setCameraErrorCode('HTTPS_REQUIRED');
+      return;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraStatus('unavailable');
+      setCameraErrorCode('NO_MEDIA_DEVICES');
+      return;
+    }
+
+    let cancelled = false;
+    setCameraStatus('starting');
+    setCameraErrorCode(null);
+
+    const acquireWithFallback = async (): Promise<MediaStream> => {
+      const primaryConstraints: MediaStreamConstraints = {
+        video: selectedDeviceId
+          ? { deviceId: { exact: selectedDeviceId } }
+          : {
+              facingMode: { ideal: facingMode },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            },
+        audio: false,
+      };
+
+      let lastErr: unknown;
+      try {
+        return await navigator.mediaDevices.getUserMedia(primaryConstraints);
+      } catch (primaryErr) {
+        lastErr = primaryErr;
+        const primaryName = primaryErr instanceof DOMException ? primaryErr.name : '';
+        if (primaryName === 'NotAllowedError' || primaryName === 'PermissionDeniedError') {
+          throw primaryErr;
+        }
+      }
+
+      // Retry without resolution/facing constraints (fixes drivers rejecting 16:9 or facingMode).
+      if (!selectedDeviceId) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } catch (genericErr) {
+          lastErr = genericErr;
+          const genericName = genericErr instanceof DOMException ? genericErr.name : '';
+          if (genericName === 'NotAllowedError' || genericName === 'PermissionDeniedError') {
+            throw genericErr;
+          }
+        }
+      }
+
+      // Try each enumerated camera explicitly (skips busy/virtual/IR cameras to find the real webcam).
+      const devs = await navigator.mediaDevices.enumerateDevices?.().catch(() => []);
+      const videoInputs = Array.isArray(devs) ? devs.filter((d) => d.kind === 'videoinput') : [];
+      if (!cancelled) {
+        setVideoDevices(videoInputs);
+      }
+      for (const dev of videoInputs) {
+        if (!dev.deviceId || dev.deviceId === selectedDeviceId) continue;
+        try {
+          return await navigator.mediaDevices.getUserMedia({
+            video: { deviceId: { exact: dev.deviceId } },
+            audio: false,
+          });
+        } catch (devErr) {
+          lastErr = devErr;
+        }
+      }
+
+      throw lastErr;
+    };
+
+    const startCamera = async () => {
+      try {
+        stopStream();
+        const stream = await acquireWithFallback();
+
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
+        streamRef.current = stream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play().catch(() => {
+            // Autoplay fallback handled by user interaction
+          });
+        }
+
+        const devices = await navigator.mediaDevices.enumerateDevices?.().catch(() => []);
+        if (!cancelled && Array.isArray(devices)) {
+          setVideoDevices(devices.filter((d) => d.kind === 'videoinput'));
+        }
+
+        setUploadedPreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return null;
+        });
+        setCameraStatus('active');
+        setCameraErrorCode(null);
+      } catch (err) {
+        if (cancelled) return;
+        const devices = await navigator.mediaDevices.enumerateDevices?.().catch(() => []);
+        if (!cancelled && Array.isArray(devices)) {
+          setVideoDevices(devices.filter((d) => d.kind === 'videoinput'));
+        }
+        const errName = err instanceof DOMException ? err.name : 'CameraError';
+        setCameraErrorCode(errName);
+        if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+          setCameraStatus('denied');
+        } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+          setCameraStatus('busy');
+        } else {
+          setCameraStatus('unavailable');
+        }
+      }
+    };
+
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+      stopStream();
+    };
+  }, [cameraEnabled, facingMode, selectedDeviceId, restartToken, stopStream]);
+
+  // Sample square center frame into 3x3 predictions ~8x/sec while camera feed is active.
+  useEffect(() => {
+    if (cameraStatus !== 'active') return;
+
+    let rafId = 0;
+    let lastTick = 0;
+
+    if (!workCanvasRef.current) {
+      const c = document.createElement('canvas');
+      c.width = CANVAS_SIZE;
+      c.height = CANVAS_SIZE;
+      workCanvasRef.current = c;
+    }
+
+    const tick = (now: number) => {
+      if (now - lastTick >= 120) {
+        lastTick = now;
+        const video = videoRef.current;
+        const canvas = workCanvasRef.current;
+        if (video && canvas && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const side = Math.min(vw, vh);
+            const sx = (vw - side) / 2;
+            const sy = (vh - side) / 2;
+            ctx.drawImage(video, sx, sy, side, side, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            const result = sample3x3GridFromBuffer(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
+              roiFraction: ROI_FRACTION,
+              flipHorizontal: flipRef.current,
+              calibration: calibrationRef.current,
+            });
+            setLiveColors(result.colors);
+            setLiveRgbs(result.rawRgbs);
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [cameraStatus]);
+
+  const expectedCenterColor = DEFAULT_FACE_COLOR[activeFace];
+  const centerRaw = cubeState[CENTER_INDICES[activeFace]];
+  const centerColor: SolidColor =
+    lockCenters || centerRaw === 'X' ? expectedCenterColor : centerRaw;
+  const centerMeta = COLOR_META[centerColor];
+  const centerName = language === 'en' ? centerMeta.nameEn : centerMeta.nameVi;
+  const nextFace =
+    SCAN_FACE_ORDER[(SCAN_FACE_ORDER.indexOf(activeFace) + 1) % SCAN_FACE_ORDER.length];
+
+  const captureFromCurrentFrame = useCallback(
+    (advanceAfter: boolean) => {
+      let sampledRgbs = liveRgbs;
+      if (!sampledRgbs && workCanvasRef.current && videoRef.current?.readyState && videoRef.current.readyState >= 2) {
+        const ctx = workCanvasRef.current.getContext('2d', { willReadFrequently: true });
+        const video = videoRef.current;
+        if (ctx) {
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const side = Math.min(vw, vh);
+          const sx = (vw - side) / 2;
+          const sy = (vh - side) / 2;
+          ctx.drawImage(video, sx, sy, side, side, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+          sampledRgbs = sample3x3GridFromBuffer(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
+            roiFraction: ROI_FRACTION,
+            flipHorizontal: flipRef.current,
+            calibration: calibrationRef.current,
+          }).rawRgbs;
+        }
+      }
+      if (!sampledRgbs || sampledRgbs.length !== 9) return;
+
+      // Auto-learn this face's physical center RGB under room lighting.
+      const centerRgb = sampledRgbs[4];
+      const nextCal: ScannerCalibration = {
+        references: {
+          ...calibrationRef.current.references,
+          [centerColor]: centerRgb,
+        },
+        whitePoint:
+          centerColor === 'W' ? centerRgb : calibrationRef.current.whitePoint,
+      };
+      setCalibration(nextCal);
+
+      const classified = sampledRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
+      if (lockCenters) {
+        classified[4] = expectedCenterColor;
+      }
+
+      setScannedFaces((prev) => ({ ...prev, [activeFace]: sampledRgbs! }));
+      applyScannedFace(activeFace, classified);
+
+      if (advanceAfter) {
+        onSelectFace(nextFace);
+      }
+    },
+    [
+      activeFace,
+      applyScannedFace,
+      centerColor,
+      expectedCenterColor,
+      liveRgbs,
+      lockCenters,
+      nextFace,
+      onSelectFace,
+    ],
+  );
+
+  const handleCalibrateCenterOnly = () => {
+    if (!liveRgbs || liveRgbs.length !== 9) return;
+    const centerRgb = liveRgbs[4];
+    setCalibration((prev) => ({
+      references: {
+        ...prev.references,
+        [centerColor]: centerRgb,
+      },
+      whitePoint: centerColor === 'W' ? centerRgb : prev.whitePoint,
+    }));
+  };
+
+  const handleUploadPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      if (!workCanvasRef.current) {
+        const c = document.createElement('canvas');
+        c.width = CANVAS_SIZE;
+        c.height = CANVAS_SIZE;
+        workCanvasRef.current = c;
+      }
+      const canvas = workCanvasRef.current;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - side) / 2;
+      const sy = (img.naturalHeight - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+
+      const result = sample3x3GridFromBuffer(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
+        roiFraction: ROI_FRACTION,
+        flipHorizontal: false,
+        calibration: calibrationRef.current,
+      });
+
+      const centerRgb = result.rawRgbs[4];
+      const nextCal: ScannerCalibration = {
+        references: {
+          ...calibrationRef.current.references,
+          [centerColor]: centerRgb,
+        },
+        whitePoint: centerColor === 'W' ? centerRgb : calibrationRef.current.whitePoint,
+      };
+      setCalibration(nextCal);
+
+      const classified = result.rawRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
+      if (lockCenters) {
+        classified[4] = expectedCenterColor;
+      }
+
+      setLiveColors(classified);
+      setLiveRgbs(result.rawRgbs);
+      setScannedFaces((prev) => ({ ...prev, [activeFace]: result.rawRgbs }));
+      applyScannedFace(activeFace, classified);
+
+      setCameraEnabled(false);
+      setUploadedPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+
+  const handleReclassifyAllScanned = () => {
+    const entries = Object.entries(scannedFaces) as Array<[FaceName, RgbColor[] | undefined]>;
+    for (const [face, rgbs] of entries) {
+      if (!rgbs || rgbs.length !== 9) continue;
+      const updated = rgbs.map((rgb) => classifyStickerRgb(rgb, calibration));
+      if (lockCenters) {
+        updated[4] = DEFAULT_FACE_COLOR[face];
+      }
+      applyScannedFace(face, updated);
+    }
+  };
+
+  const calibratedCount = Object.keys(calibration.references ?? {}).length;
+  const scannedCount = Object.keys(scannedFaces).length;
+  const neighbors = FACE_NEIGHBORS[activeFace];
+  const faceOffset = FACE_ORDER.indexOf(activeFace) * 9;
+  const canCapture = (cameraStatus === 'active' || !!uploadedPreviewUrl) && !!liveRgbs;
+
+  return (
+    <div data-testid="camera-scanner-panel" className="space-y-3">
+      {/* 6-Face Scan Progress Selector */}
+      <div className="grid grid-cols-6 gap-1.5">
+        {SCAN_FACE_ORDER.map((face) => {
+          const offset = FACE_ORDER.indexOf(face) * 9;
+          const isCurrent = activeFace === face;
+          const isScanned = !!scannedFaces[face];
+          const filledOuter = [0, 1, 2, 3, 5, 6, 7, 8].filter(
+            (slot) => cubeState[offset + slot] !== 'X',
+          ).length;
+          const dotColor = COLOR_META[DEFAULT_FACE_COLOR[face]].hex;
+
+          return (
+            <button
+              key={face}
+              type="button"
+              data-testid={`camera-face-btn-${face}`}
+              onClick={() => onSelectFace(face)}
+              className={`btn-tactile flex flex-col items-center p-1.5 rounded-lg border text-center cursor-pointer ${
+                isCurrent
+                  ? 'bg-[#0066FF]/10 border-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500'
+                  : isScanned
+                  ? 'bg-emerald-500/[0.08] border-emerald-500/40'
+                  : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:hover:border-zinc-700'
+              }`}
+            >
+              <div className="flex items-center gap-1">
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-black/25 shrink-0"
+                  style={{ backgroundColor: dotColor }}
+                />
+                <span className="text-[11px] font-mono font-extrabold text-zinc-950 dark:text-zinc-100">
+                  {face}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-mono font-bold text-zinc-500 dark:text-zinc-400 tabular-nums">
+                {isScanned ? (
+                  <Check className="w-2.5 h-2.5 text-emerald-500" />
+                ) : null}
+                {filledOuter}/8
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Camera Viewfinder + Calibration + Compass Card */}
+      <div className="studio-inset p-3 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-900 dark:text-zinc-100">
+            <span
+              className="w-3.5 h-3.5 rounded border border-black/30 shrink-0"
+              style={{ backgroundColor: centerMeta.hex }}
+            />
+            <span>{t.facingHint(activeFace, centerName)}</span>
+          </div>
+
+          <span className="text-[11px] font-mono font-semibold text-zinc-500 dark:text-zinc-400 tabular-nums">
+            {t.scannedCount(scannedCount)}
+          </span>
+        </div>
+
+        {/* Camera Toolbar: Flip Cam, Mirror, Upload, Power */}
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {cameraEnabled ? (
+              <button
+                type="button"
+                onClick={() => setCameraEnabled(false)}
+                className="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+              >
+                <CameraOff className="w-3.5 h-3.5" />
+                {t.stopBtn}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="camera-start-btn"
+                onClick={() => {
+                  setCameraEnabled(true);
+                  setRestartToken((n) => n + 1);
+                }}
+                className="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0066FF] hover:bg-[#1D74FF] text-white cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                {t.startBtn}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedDeviceId('');
+                setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'));
+              }}
+              className="btn-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200 cursor-pointer"
+            >
+              <SwitchCamera className="w-3.5 h-3.5" />
+              {t.switchCameraBtn}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFlipHorizontal((f) => !f)}
+              className={`btn-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                flipHorizontal
+                  ? 'bg-[#0066FF]/10 border-[#0066FF] text-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500 dark:text-blue-300'
+                  : 'bg-white hover:bg-zinc-100 border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200'
+              }`}
+            >
+              <FlipHorizontal2 className="w-3.5 h-3.5" />
+              {t.mirrorBtn}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <label className="btn-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer sm:hidden">
+              <Camera className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
+              <span>{t.captureNativeBtn}</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handleUploadPhoto}
+                className="sr-only"
+              />
+            </label>
+
+            <label className="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 text-zinc-800 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer">
+              <Upload className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
+              <span>{t.uploadBtn}</span>
+              <input
+                type="file"
+                accept="image/*"
+                data-testid="camera-upload-input"
+                onChange={handleUploadPhoto}
+                className="sr-only"
+              />
+            </label>
+          </div>
+        </div>
+
+        {videoDevices.length > 1 && (
+          <div className="flex items-center gap-2 text-[11px]">
+            <span className="text-zinc-500 dark:text-zinc-400 shrink-0">{t.cameraSelectLabel}</span>
+            <select
+              value={selectedDeviceId}
+              onChange={(e) => {
+                setSelectedDeviceId(e.target.value);
+                setRestartToken((n) => n + 1);
+              }}
+              className="flex-1 min-w-0 px-2 py-1 rounded-md bg-white dark:bg-[#14171D] border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-[11px]"
+            >
+              <option value="">Auto</option>
+              {videoDevices.map((dev, idx) => (
+                <option key={dev.deviceId || idx} value={dev.deviceId}>
+                  {dev.label || `Camera ${idx + 1}`}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Neighbor Compass (Top) */}
+        <div className="flex flex-col items-center gap-2 pt-1">
+          {renderEdgeHintBadge(tp.edgeTop, neighbors.top)}
+
+          {/* Square Camera Reticle Container */}
+          <div className="relative w-full max-w-[248px] sm:max-w-[260px] aspect-square rounded-xl overflow-hidden bg-zinc-950 border border-zinc-300 dark:border-zinc-700 shrink-0">
+              {/* Video element stays mounted whenever camera is enabled so ref binds cleanly */}
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                autoPlay
+                className={`w-full h-full object-cover ${
+                  flipHorizontal ? '-scale-x-100' : ''
+                } ${cameraStatus === 'active' ? 'opacity-100' : 'opacity-0'}`}
+              />
+
+              {uploadedPreviewUrl && cameraStatus !== 'active' && (
+                <img
+                  src={uploadedPreviewUrl}
+                  alt={activeFace}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              )}
+
+              {/* 3x3 Live Targeting Reticle */}
+              {(cameraStatus === 'active' || uploadedPreviewUrl) && (
+                <div className="pointer-events-none absolute inset-[14%] rounded-lg border-2 border-[#0066FF] shadow-[0_0_0_9999px_rgba(9,10,12,0.48)] grid grid-cols-3 grid-rows-3 gap-0.5 p-0.5">
+                  {Array.from({ length: 9 }, (_, idx) => {
+                    const predicted = liveColors?.[idx];
+                    const predictedHex = predicted ? COLOR_META[predicted].hex : undefined;
+                    return (
+                      <div
+                        key={idx}
+                        className="relative rounded border border-white/45 flex items-end justify-end p-1"
+                      >
+                        {idx === 4 && (
+                          <span
+                            className="absolute top-1 left-1 w-2.5 h-2.5 rounded-full border border-white/80"
+                            style={{ backgroundColor: centerMeta.hex }}
+                          />
+                        )}
+                        {predictedHex && (
+                          <span
+                            className="w-3.5 h-3.5 rounded-sm border border-black/50 shadow-sm"
+                            style={{ backgroundColor: predictedHex }}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Camera Status Overlays */}
+              {cameraStatus !== 'active' && !uploadedPreviewUrl && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-3.5 text-center gap-2 bg-zinc-900/95 text-zinc-200">
+                  {cameraStatus === 'starting' ? (
+                    <>
+                      <RefreshCw className="w-6 h-6 text-[#0066FF] animate-spin" />
+                      <p className="text-xs font-medium text-zinc-300">{t.startingCamera}</p>
+                    </>
+                  ) : (
+                    <>
+                      <CameraOff className="w-5 h-5 text-zinc-400 shrink-0" />
+                      {cameraErrorCode && (
+                        <span
+                          data-testid="camera-error-code"
+                          className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-700 font-mono text-[10px] text-amber-300"
+                        >
+                          {cameraErrorCode}
+                        </span>
+                      )}
+                      <p className="text-[11px] leading-snug text-zinc-300">
+                        {cameraStatus === 'denied'
+                          ? t.cameraPermissionDenied
+                          : cameraStatus === 'busy'
+                          ? t.cameraBusy
+                          : cameraStatus === 'insecure'
+                          ? t.cameraHttpsRequired
+                          : t.cameraUnavailable}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCameraEnabled(true);
+                            setRestartToken((n) => n + 1);
+                          }}
+                          className="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0066FF] hover:bg-[#1D74FF] text-white cursor-pointer"
+                        >
+                          <RefreshCw className="w-3 h-3" />
+                          {cameraEnabled ? t.retryBtn : t.startBtn}
+                        </button>
+                        <label className="btn-tactile inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 cursor-pointer">
+                          <Camera className="w-3 h-3 text-blue-400" />
+                          <span>{t.captureNativeBtn}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={handleUploadPhoto}
+                            className="sr-only"
+                          />
+                        </label>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+          </div>
+
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {renderEdgeHintBadge(tp.edgeLeft, neighbors.left)}
+            {renderEdgeHintBadge(tp.edgeRight, neighbors.right)}
+          </div>
+
+          {renderEdgeHintBadge(tp.edgeBottom, neighbors.bottom)}
+        </div>
+
+        {/* Capture Actions */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            disabled={!canCapture}
+            data-testid="camera-capture-next-btn"
+            onClick={() => captureFromCurrentFrame(true)}
+            className="btn-tactile min-h-[44px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#0066FF] hover:bg-[#1D74FF] disabled:opacity-45 text-white cursor-pointer"
+          >
+            <Camera className="w-4 h-4" />
+            <span>{t.captureNextBtn(activeFace, nextFace)}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            disabled={!canCapture}
+            data-testid="camera-capture-btn"
+            onClick={() => captureFromCurrentFrame(false)}
+            className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 disabled:opacity-45 text-zinc-800 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
+            {t.captureBtn(activeFace)}
+          </button>
+
+          <button
+            type="button"
+            disabled={!canCapture}
+            data-testid="camera-calibrate-center-btn"
+            onClick={handleCalibrateCenterOnly}
+            className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-white hover:bg-zinc-100 border border-zinc-200 disabled:opacity-45 text-zinc-800 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
+          >
+            <Pipette className="w-3.5 h-3.5 text-amber-500" />
+            {t.calibrateBtn}
+          </button>
+        </div>
+
+        {/* Room Lighting Calibration Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="text-[11px] font-mono font-semibold text-zinc-600 dark:text-zinc-300 tabular-nums">
+              {t.calBadge(calibratedCount)}
+            </span>
+            <div className="flex items-center gap-1">
+              {SOLID_COLORS.map((c) => {
+                const isCal = !!calibration.references?.[c];
+                return (
+                  <span
+                    key={c}
+                    title={language === 'en' ? COLOR_META[c].nameEn : COLOR_META[c].nameVi}
+                    className={`w-3 h-3 rounded-sm border ${
+                      isCal
+                        ? 'ring-1 ring-[#0066FF] border-white dark:border-zinc-900 opacity-100'
+                        : 'border-zinc-400/50 opacity-30'
+                    }`}
+                    style={{ backgroundColor: COLOR_META[c].hex }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {scannedCount >= 2 && calibratedCount >= 2 && (
+              <button
+                type="button"
+                data-testid="camera-reclassify-btn"
+                onClick={handleReclassifyAllScanned}
+                className="btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-[#0066FF]/10 border border-[#0066FF]/40 text-[#0066FF] dark:bg-blue-500/15 dark:text-blue-300 cursor-pointer"
+              >
+                <Sparkles className="w-3 h-3" />
+                {t.reclassifyBtn(calibratedCount)}
+              </button>
+            )}
+            {calibratedCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setCalibration({})}
+                className="btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {t.resetCalBtn}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <p className="text-[10px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
+          {t.centerAutoNote}
+        </p>
+      </div>
+
+      {/* Quick 2-Way Review & Glare Fix Strip for Active Face */}
+      <div className="studio-inset p-3 space-y-2">
+        <div className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+          {t.resultGridLabel}
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div
+            data-testid="camera-result-grid"
+            className="grid grid-cols-3 gap-1 p-1.5 rounded-lg bg-zinc-200/80 dark:bg-[#14171D] border border-zinc-300 dark:border-zinc-800 shrink-0"
+          >
+            {Array.from({ length: 9 }, (_, localIdx) => {
+              const globalIdx = faceOffset + localIdx;
+              const cellColor = cubeState[globalIdx];
+              const isCenter = isCenterIndex(globalIdx);
+              const isLocked = lockCenters && isCenter;
+              const isErr = errorSet.has(globalIdx);
+
+              return (
+                <button
+                  key={localIdx}
+                  type="button"
+                  data-testid={`camera-cell-${localIdx}`}
+                  onClick={() => paintSticker(globalIdx)}
+                  className={`w-10 h-10 rounded-md border-2 flex items-center justify-center transition ${
+                    isLocked
+                      ? 'cursor-default border-black/25'
+                      : isErr
+                      ? 'border-rose-500 ring-1 ring-rose-400/60 cursor-pointer'
+                      : 'border-zinc-400/50 dark:border-zinc-700 hover:border-[#0066FF] cursor-pointer active:scale-95'
+                  }`}
+                  style={{ backgroundColor: COLOR_META[cellColor].hex }}
+                >
+                  {isCenter ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-900/60" />
+                  ) : cellColor === 'X' ? (
+                    <span className="text-[11px] font-bold text-zinc-400">?</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5 flex-1 w-full">
+            {SOLID_COLORS.map((color) => {
+              const meta = COLOR_META[color];
+              const count = counts[color];
+              const isSelected = selectedColor === color;
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setSelectedColor(color)}
+                  className={`btn-tactile flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg border cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#0066FF]/10 border-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500'
+                      : 'bg-white border-zinc-200 hover:border-zinc-300 dark:bg-[#14171D] dark:border-zinc-800 dark:hover:border-zinc-700'
+                  }`}
+                >
+                  <span
+                    className="w-4 h-4 rounded border border-black/25 shrink-0"
+                    style={{ backgroundColor: meta.hex }}
+                  />
+                  <span
+                    className={`text-[10px] font-mono font-bold tabular-nums ${
+                      count === 9
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : count > 9
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-zinc-600 dark:text-zinc-300'
+                    }`}
+                  >
+                    {count}/9
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
