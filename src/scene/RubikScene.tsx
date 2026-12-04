@@ -176,21 +176,24 @@ export const RubikScene: React.FC = () => {
     };
   }, [shadowTexture]);
 
+  const bgColor = theme === 'dark' ? '#0D1017' : '#E7EBF2';
+
   return (
     <div className="studio-stage relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 transition-colors duration-150">
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{ position: CAMERA_PRESETS.ISO, fov: 40, near: 0.1, far: 50 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       >
-        <ambientLight intensity={theme === 'dark' ? 0.58 : 0.72} />
+        <color attach="background" args={[bgColor]} />
+        <ambientLight intensity={theme === 'dark' ? 0.65 : 0.78} />
         <directionalLight position={[6, 9, 7]} intensity={1.35} color="#fffcf7" />
         <directionalLight position={[-6, -4, -5]} intensity={0.55} color="#e4e4e7" />
         <directionalLight position={[0, -6, 5]} intensity={0.35} />
-        <Environment frames={1} resolution={128}>
-          <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2.6, 0, 0]} scale={[8, 4, 1]} />
-          <Lightformer form="rect" intensity={1.3} color="#f5f5f4" position={[-6, 2, -2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
-          <Lightformer form="rect" intensity={1.0} color="#fafaf9" position={[6, -1, 4]} rotation={[0, -Math.PI / 2.3, 0]} scale={[5, 3, 1]} />
+        <Environment frames={1} resolution={64}>
+          <Lightformer form="rect" intensity={2.1} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2.6, 0, 0]} scale={[8, 4, 1]} />
+          <Lightformer form="rect" intensity={1.25} color="#f5f5f4" position={[-6, 2, -2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={0.95} color="#fafaf9" position={[6, -1, 4]} rotation={[0, -Math.PI / 2.3, 0]} scale={[5, 3, 1]} />
         </Environment>
 
         <PivotController />
@@ -212,7 +215,7 @@ export const RubikScene: React.FC = () => {
 
       {/* Top Overlay Row: Orientation Badge (left) + Swipe-to-Turn & Fullscreen (right) */}
       <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-start justify-between gap-2 z-10">
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white/80 dark:bg-[#191A21]/78 backdrop-blur-2xl border border-black/10 dark:border-white/12 shadow-sm text-[11px] sm:text-xs text-[#111113] dark:text-zinc-200 max-w-[calc(100%-8.5rem)] sm:max-w-none">
+        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white/95 dark:bg-[#141720]/95 border border-black/10 dark:border-white/12 shadow-sm text-[11px] sm:text-xs text-[#111113] dark:text-zinc-200 max-w-[calc(100%-8.5rem)] sm:max-w-none">
           <span className="hidden sm:inline font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">
             {t.orientationTitle}
           </span>
@@ -278,10 +281,10 @@ export const RubikScene: React.FC = () => {
                 type="button"
                 onClick={toggleSwipeToTurn}
                 data-testid="swipe-toggle-btn"
-                className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-2xl border cursor-pointer whitespace-nowrap ${
+                className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap ${
                   swipeToTurnEnabled
                     ? 'bg-[#007AFF] dark:bg-[#0A84FF] border-transparent text-white shadow-sm'
-                    : 'bg-white/80 border-black/10 text-[#111113] shadow-sm dark:bg-[#191A21]/78 dark:border-white/12 dark:text-zinc-200'
+                    : 'bg-white/95 border-black/10 text-[#111113] shadow-sm dark:bg-[#141720]/95 dark:border-white/12 dark:text-zinc-200'
                 }`}
               >
                 <Hand className="w-3.5 h-3.5 shrink-0" />
@@ -295,10 +298,10 @@ export const RubikScene: React.FC = () => {
               data-testid="cube-fullscreen-btn"
               title={isCubeFullscreen ? t.exitFullscreenTitle : t.fullscreenTitle}
               aria-label={isCubeFullscreen ? t.exitFullscreenTitle : t.fullscreenTitle}
-              className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-2xl border cursor-pointer whitespace-nowrap ${
+              className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap ${
                 isCubeFullscreen
                   ? 'bg-[#007AFF] dark:bg-[#0A84FF] border-transparent text-white shadow-sm'
-                  : 'bg-white/80 hover:bg-white border-black/10 text-[#111113] shadow-sm dark:bg-[#191A21]/78 dark:hover:bg-[#232530] dark:border-white/12 dark:text-zinc-200'
+                  : 'bg-white/95 hover:bg-white border-black/10 text-[#111113] shadow-sm dark:bg-[#141720]/95 dark:hover:bg-[#1E222E] dark:border-white/12 dark:text-zinc-200'
               }`}
             >
               {isCubeFullscreen ? (
@@ -316,7 +319,7 @@ export const RubikScene: React.FC = () => {
               )}
             </button>
           </div>
-          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/88 dark:bg-[#17171A]/88 backdrop-blur-md border border-[#DCD9D0] dark:border-[#2C2C32] shadow-sm text-[11px] text-zinc-500 dark:text-zinc-400">
+          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/95 dark:bg-[#141720]/95 border border-black/10 dark:border-white/12 shadow-sm text-[11px] text-zinc-500 dark:text-zinc-400">
             {mode === 'paint' ? t.hintPaint : swipeToTurnEnabled ? t.hintSwipe : t.hintRotate}
             {isCubeFullscreen ? ` • ${t.fullscreenEscHint}` : ''}
           </div>
@@ -332,7 +335,7 @@ export const RubikScene: React.FC = () => {
         {isCubeFullscreen && mode === 'paint' && (
           <div
             data-testid="fullscreen-paint-toolbar"
-            className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/94 dark:bg-[#111317]/94 backdrop-blur-md border border-zinc-200 dark:border-zinc-800"
+            className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#141720]/95 border border-black/10 dark:border-white/12 shadow-sm"
           >
             {SOLID_COLORS.map((c) => {
               const meta = COLOR_META[c];
@@ -405,7 +408,7 @@ export const RubikScene: React.FC = () => {
         {isCubeFullscreen && mode !== 'paint' && solutionMoves.length > 0 && (
           <div
             data-testid="fullscreen-playback-toolbar"
-            className="pointer-events-auto max-w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/94 dark:bg-[#111317]/94 backdrop-blur-md border border-zinc-200 dark:border-zinc-800"
+            className="pointer-events-auto max-w-full flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#141720]/95 border border-black/10 dark:border-white/12 shadow-sm"
           >
             <button
               type="button"
@@ -452,7 +455,7 @@ export const RubikScene: React.FC = () => {
           </div>
         )}
 
-        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg bg-white/90 dark:bg-[#17171A]/90 backdrop-blur-md border border-[#DCD9D0] dark:border-[#2C2C32] shadow-sm">
+        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg bg-white/95 dark:bg-[#141720]/95 border border-black/10 dark:border-white/12 shadow-sm">
           {quickViews.map((v) => (
             <button
               key={v.id}

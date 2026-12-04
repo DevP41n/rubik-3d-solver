@@ -9,8 +9,8 @@
 
 :root {
   --studio-bg: #e7ebf2;
-  --studio-surface: rgba(255, 255, 255, 0.78);
-  --studio-subtle: rgba(242, 244, 248, 0.72);
+  --studio-surface: #ffffff;
+  --studio-subtle: #f3f5f8;
   --studio-ink: #111113;
   --studio-muted: #575860;
   --studio-border: rgba(15, 23, 42, 0.11);
@@ -22,11 +22,11 @@
 
 html.dark {
   --studio-bg: #0b0d12;
-  --studio-surface: rgba(28, 29, 36, 0.74);
-  --studio-subtle: rgba(16, 17, 22, 0.68);
+  --studio-surface: #12151c;
+  --studio-subtle: #0d0f15;
   --studio-ink: #f5f5f7;
   --studio-muted: #9898a2;
-  --studio-border: rgba(255, 255, 255, 0.1);
+  --studio-border: rgba(255, 255, 255, 0.095);
   --studio-border-strong: rgba(255, 255, 255, 0.19);
   --studio-accent: #0a84ff;
   --studio-accent-hover: #2997ff;
@@ -82,8 +82,6 @@ html.dark .studio-backdrop {
 
 .studio-card {
   background-color: var(--studio-surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--studio-border);
   border-radius: 0.75rem;
   box-shadow:
@@ -183,13 +181,11 @@ html.dark .studio-stage {
 @keyframes studio-enter {
   from {
     opacity: 0;
-    transform: translateY(7px) scale(0.992);
-    filter: blur(3px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translateY(0);
   }
 }
 

@@ -211,8 +211,8 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-dvh flex flex-col studio-backdrop text-[#111113] dark:text-[#F5F5F7] transition-colors duration-150">
-      {/* Top Navbar — frosted translucent studio header */}
-      <header className="sticky top-0 z-30 border-b border-black/10 dark:border-white/10 bg-white/78 dark:bg-[#0D0F14]/80 backdrop-blur-2xl">
+      {/* Top Navbar — crisp studio header without heavy blur readback over WebGL */}
+      <header className="sticky top-0 z-30 border-b border-black/10 dark:border-white/10 bg-white/96 dark:bg-[#0D0F14]/96">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 h-12 sm:h-14 flex items-center justify-between gap-2 xl:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <BrandMark />
@@ -363,7 +363,7 @@ export const App: React.FC = () => {
               ? 'fixed inset-0 z-50 h-dvh w-screen studio-backdrop p-2 sm:p-4 pb-safe flex flex-col'
               : `lg:col-span-7 xl:col-span-7 flex flex-col gap-1.5 ${
                   isMobileCubePinned && !isMobileCubeCollapsed
-                    ? 'sticky top-[78px] sm:top-[86px] z-20 -mx-3 px-3 pt-1 pb-1.5 bg-[#EBEEF5]/92 dark:bg-[#090B10]/92 backdrop-blur-xl sm:mx-0 sm:px-0 lg:bg-transparent lg:backdrop-blur-none lg:p-0'
+                    ? 'sticky top-[78px] sm:top-[86px] z-20 -mx-3 px-3 pt-1 pb-1.5 bg-[#EBEEF5] dark:bg-[#090B10] sm:mx-0 sm:px-0 lg:bg-transparent lg:p-0'
                     : ''
                 } lg:h-[calc(100dvh-124px)] lg:sticky lg:top-[104px]`
           }
@@ -460,7 +460,7 @@ export const App: React.FC = () => {
       <nav
         aria-label="Mobile navigation"
         data-testid="mobile-bottom-nav"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-black/10 dark:border-white/10 bg-white/85 dark:bg-[#0D0F14]/88 backdrop-blur-2xl pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-black/10 dark:border-white/10 bg-white/96 dark:bg-[#0D0F14]/96 pb-safe"
       >
         <div className="max-w-lg mx-auto grid grid-cols-5 gap-1 px-1.5 pt-1.5">
           {navTabs.map((tab) => {

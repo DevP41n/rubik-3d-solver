@@ -70,14 +70,39 @@ const OUTLINE_RING_GEOMETRY = (() => {
 
 const CENTER_DOT_GEOMETRY = new THREE.CircleGeometry(0.08, 16);
 
-const CUBIE_BODY_MATERIAL = new THREE.MeshPhysicalMaterial({
-  color: '#0a0f18',
-  roughness: 0.3,
-  metalness: 0.16,
-  clearcoat: 0.42,
-  clearcoatRoughness: 0.28,
-  envMapIntensity: 0.9,
+const CUBIE_BODY_MATERIAL = new THREE.MeshStandardMaterial({
+  color: '#0b0f18',
+  roughness: 0.34,
+  metalness: 0.14,
+  envMapIntensity: 0.85,
 });
+
+// Shared material cache across all 54 stickers so moving cubies never trigger GPU shader churn
+const STICKER_MATERIAL_CACHE = new Map<string, THREE.MeshStandardMaterial>();
+
+function getSharedStickerMaterial(
+  hex: string,
+  roughness: number,
+  metalness: number,
+  emissiveHex: string,
+  emissiveIntensity: number,
+  envMapIntensity: number,
+): THREE.MeshStandardMaterial {
+  const key = `${hex}|${roughness}|${metalness}|${emissiveHex}|${emissiveIntensity}|${envMapIntensity}`;
+  let mat = STICKER_MATERIAL_CACHE.get(key);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color: hex,
+      roughness,
+      metalness,
+      emissive: emissiveHex,
+      emissiveIntensity,
+      envMapIntensity,
+    });
+    STICKER_MATERIAL_CACHE.set(key, mat);
+  }
+  return mat;
+}
 
 const FACE_TRANSFORMS: Record<
   FaceName,
@@ -227,10 +252,39 @@ const StickerMesh: React.FC<StickerMeshProps> = ({
     ? '#e2e8f0'
     : null;
 
+  const stickerMaterial = useMemo(() => {
+    const roughness = isDimmed ? 0.8 : color === 'X' ? 0.65 : 0.18;
+    const metalness = isDimmed ? 0.04 : 0.06;
+    const emissiveHex = isColoredError
+      ? '#be123c'
+      : isSelected && isPaintMode && color === 'X'
+      ? '#0ea5e9'
+      : showPaintHover || showSwipeHover
+      ? '#ffffff'
+      : '#000000';
+    const emissiveIntensity = isColoredError
+      ? 0.28
+      : isSelected && isPaintMode && color === 'X'
+      ? 0.24
+      : showPaintHover || showSwipeHover
+      ? 0.08
+      : 0;
+    const envMapIntensity = isDimmed ? 0.25 : 0.78;
+    return getSharedStickerMaterial(
+      stickerHex,
+      roughness,
+      metalness,
+      emissiveHex,
+      emissiveIntensity,
+      envMapIntensity,
+    );
+  }, [stickerHex, isDimmed, color, isColoredError, isSelected, isPaintMode, showPaintHover, showSwipeHover]);
+
   return (
     <group position={transform.pos} rotation={transform.rot}>
       <mesh
         geometry={STICKER_GEOMETRY}
+        material={stickerMaterial}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerOver={(e) => {
@@ -239,34 +293,7 @@ const StickerMesh: React.FC<StickerMeshProps> = ({
           setHovered(true);
         }}
         onPointerOut={() => setHovered(false)}
-      >
-        <meshPhysicalMaterial
-          color={stickerHex}
-          roughness={isDimmed ? 0.8 : color === 'X' ? 0.65 : 0.14}
-          metalness={isDimmed ? 0.04 : 0.05}
-          clearcoat={isDimmed || color === 'X' ? 0 : 0.85}
-          clearcoatRoughness={0.14}
-          envMapIntensity={isDimmed ? 0.25 : 0.95}
-          emissive={
-            isColoredError
-              ? '#be123c'
-              : isSelected && isPaintMode && color === 'X'
-              ? '#0ea5e9'
-              : showPaintHover || showSwipeHover
-              ? '#ffffff'
-              : '#000000'
-          }
-          emissiveIntensity={
-            isColoredError
-              ? 0.28
-              : isSelected && isPaintMode && color === 'X'
-              ? 0.24
-              : showPaintHover || showSwipeHover
-              ? 0.08
-              : 0
-          }
-        />
-      </mesh>
+      />
 
       {outlineColor && (
         <mesh geometry={OUTLINE_RING_GEOMETRY} position={[0, 0, 0.025]}>
