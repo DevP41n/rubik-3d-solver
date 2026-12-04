@@ -60,7 +60,7 @@ export const WIZARD_SEQUENCE: readonly WizardSlot[] = WIZARD_FACES.flatMap((face
 
 export type AppMode = 'paint' | 'solve' | 'learn' | 'guide' | 'timer';
 export type SolverAlgorithm = 'kociemba' | 'lbl' | 'cfop' | 'zz' | 'roux';
-export type PlaybackSpeed = 0.5 | 1 | 2;
+export type PlaybackSpeed = 0.1 | 0.5 | 1 | 2;
 export type LearnSubMode = 'demo' | 'practice';
 
 export interface ActiveAnimation {

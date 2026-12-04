@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 
 const FACE_ORDER_PAD: readonly FaceName[] = ['U', 'R', 'F', 'D', 'L', 'B'];
-const SPEEDS: readonly PlaybackSpeed[] = [0.5, 1, 2];
+const SPEEDS: readonly PlaybackSpeed[] = [0.1, 0.5, 1, 2];
 
 export const LearningPanel: React.FC = () => {
   const language = useCubeStore((s) => s.language);

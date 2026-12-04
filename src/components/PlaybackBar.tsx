@@ -18,7 +18,7 @@ const SolverComparisonModal = React.lazy(() =>
   import('./SolverComparisonModal').then((m) => ({ default: m.SolverComparisonModal })),
 );
 
-const SPEEDS: readonly PlaybackSpeed[] = [0.5, 1, 2];
+const SPEEDS: readonly PlaybackSpeed[] = [0.1, 0.5, 1, 2];
 
 export const PlaybackBar: React.FC = () => {
   const language = useCubeStore((s) => s.language);
