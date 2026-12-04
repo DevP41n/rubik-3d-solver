@@ -16,23 +16,25 @@ import {
   classifyStickerRgb,
   computeMajorityColors,
   detectCubeGridInBuffer,
+  isNeutralWhiteSample,
+  sample3x3GridFromBuffer,
 } from '../core/colorScanner';
 import { UI_TEXT } from '../i18n/translations';
 import { useCubeStore } from '../store/useCubeStore';
 import {
-  ArrowRight,
   Camera,
   CameraOff,
   Check,
   FlipHorizontal2,
   Maximize2,
-  Minimize2,
   Pipette,
   RefreshCw,
   RotateCcw,
+  Scan,
   Sparkles,
   SwitchCamera,
   Upload,
+  X,
   Zap,
 } from 'lucide-react';
 
@@ -66,6 +68,14 @@ type CameraStatus =
   | 'busy'
   | 'insecure'
   | 'unavailable';
+
+interface DraftScan {
+  face: FaceName;
+  previewUrl: string;
+  rgbs: RgbColor[];
+  colors: SolidColor[];
+  isUpload?: boolean;
+}
 
 interface CameraScannerPanelProps {
   activeFace: FaceName;
@@ -104,7 +114,8 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const [flipHorizontal, setFlipHorizontal] = useState(false);
-  const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(true);
+  const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(false);
+  const [autoTrackEnabled, setAutoTrackEnabled] = useState(false);
   const [isScannerFullscreen, setScannerFullscreen] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [restartToken, setRestartToken] = useState(0);
@@ -119,6 +130,8 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
   const [scannedFaces, setScannedFaces] = useState<Partial<Record<FaceName, RgbColor[]>>>({});
   const [calibration, setCalibration] = useState<ScannerCalibration>({});
   const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(null);
+  const [draftScan, setDraftScan] = useState<DraftScan | null>(null);
+  const [draftBrush, setDraftBrush] = useState<SolidColor | null>(null);
 
   uploadedUrlRef.current = uploadedPreviewUrl;
 
@@ -138,6 +151,15 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
 
   const autoCaptureRef = useRef<boolean>(autoCaptureEnabled);
   autoCaptureRef.current = autoCaptureEnabled;
+
+  const autoTrackRef = useRef<boolean>(autoTrackEnabled);
+  autoTrackRef.current = autoTrackEnabled;
+
+  const isScannerFullscreenRef = useRef<boolean>(isScannerFullscreen);
+  isScannerFullscreenRef.current = isScannerFullscreen;
+
+  const draftScanRef = useRef<DraftScan | null>(draftScan);
+  draftScanRef.current = draftScan;
 
   const scannedFacesRef = useRef(scannedFaces);
   scannedFacesRef.current = scannedFaces;
@@ -168,6 +190,8 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
     prevSmoothedRef.current = null;
     stableTicksRef.current = 0;
     setStabilityPct(0);
+    setDraftScan((prev) => (prev && prev.face !== activeFace ? null : prev));
+    setDraftBrush(null);
   }, [activeFace, flipHorizontal, facingMode, restartToken]);
 
   // Lock body scroll and listen for Escape while focused fullscreen scanner is open.
@@ -403,20 +427,30 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
   }, []);
 
   const commitScannedFace = useCallback(
-    (targetFace: FaceName, sampledRgbs: RgbColor[], advanceAfter: boolean) => {
+    (
+      targetFace: FaceName,
+      sampledRgbs: RgbColor[],
+      advanceAfter: boolean,
+      overrideColors?: SolidColor[],
+    ) => {
       const targetDefaultCenter = DEFAULT_FACE_COLOR[targetFace];
+      const shouldUpdateWhitePoint =
+        targetDefaultCenter === 'W' && isNeutralWhiteSample(sampledRgbs[4]);
       const nextCal: ScannerCalibration = {
         references: {
           ...calibrationRef.current.references,
           [targetDefaultCenter]: sampledRgbs[4],
         },
-        whitePoint:
-          targetDefaultCenter === 'W' ? sampledRgbs[4] : calibrationRef.current.whitePoint,
+        whitePoint: shouldUpdateWhitePoint
+          ? sampledRgbs[4]
+          : calibrationRef.current.whitePoint,
       };
       calibrationRef.current = nextCal;
       setCalibration(nextCal);
 
-      const classified = sampledRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
+      const classified = overrideColors
+        ? [...overrideColors]
+        : sampledRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
       if (lockCentersRef.current) {
         classified[4] = targetDefaultCenter;
       }
@@ -436,10 +470,16 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
       triggerCaptureFlash(targetFace);
 
       if (advanceAfter) {
-        const nextUnscanned =
-          SCAN_FACE_ORDER.find((f) => f !== targetFace && !nextScanned[f]) ??
-          SCAN_FACE_ORDER[(SCAN_FACE_ORDER.indexOf(targetFace) + 1) % SCAN_FACE_ORDER.length];
-        onSelectFaceRef.current(nextUnscanned);
+        const nextUnscanned = SCAN_FACE_ORDER.find((f) => f !== targetFace && !nextScanned[f]);
+        if (nextUnscanned) {
+          onSelectFaceRef.current(nextUnscanned);
+        } else if (isScannerFullscreenRef.current) {
+          setScannerFullscreen(false);
+        } else {
+          const wrappedNext =
+            SCAN_FACE_ORDER[(SCAN_FACE_ORDER.indexOf(targetFace) + 1) % SCAN_FACE_ORDER.length];
+          onSelectFaceRef.current(wrappedNext);
+        }
       }
 
       return classified;
@@ -447,7 +487,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
     [triggerCaptureFlash],
   );
 
-  // Fast ~24fps square cube contour tracker + rolling 5-frame anti-jitter stabilizer + auto-capture.
+  // Fast ~24fps sampler (fixed center grid by default, optional contour tracker) + 5-frame anti-jitter stabilizer.
   useEffect(() => {
     if (cameraStatus !== 'active') {
       if (!uploadedUrlRef.current) {
@@ -471,7 +511,14 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
         lastTick = now;
         const video = videoRef.current;
         const canvas = workCanvasRef.current;
-        if (video && canvas && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+        if (
+          !draftScanRef.current &&
+          video &&
+          canvas &&
+          video.readyState >= 2 &&
+          video.videoWidth > 0 &&
+          video.videoHeight > 0
+        ) {
           if (canvas.width !== LIVE_CANVAS_SIZE) {
             canvas.width = LIVE_CANVAS_SIZE;
             canvas.height = LIVE_CANVAS_SIZE;
@@ -487,56 +534,88 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
             const imageData = ctx.getImageData(0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
 
             const curFace = activeFaceRef.current;
-            const det = detectCubeGridInBuffer(
-              imageData.data,
-              LIVE_CANVAS_SIZE,
-              LIVE_CANVAS_SIZE,
-              {
-                roiFraction: ROI_FRACTION,
-                flipHorizontal: flipRef.current,
-                calibration: calibrationRef.current,
-                expectedCenterColor: lockCentersRef.current
-                  ? DEFAULT_FACE_COLOR[curFace]
-                  : undefined,
-                minConfidence: 0.48,
-              },
-            );
+            const useTracker = autoTrackRef.current || autoCaptureRef.current;
 
-            // Smooth the visual overlay reticle with EMA + deadband so hand tremor stays calm
-            const rawLeft = flipRef.current
-              ? (1 - (det.rect.x + det.rect.size) / LIVE_CANVAS_SIZE) * 100
-              : (det.rect.x / LIVE_CANVAS_SIZE) * 100;
-            const rawTop = (det.rect.y / LIVE_CANVAS_SIZE) * 100;
-            const rawSize = (det.rect.size / LIVE_CANVAS_SIZE) * 100;
+            let rawColors: SolidColor[];
+            let rawRgbs: RgbColor[];
+            let detFound = true;
 
-            const prevBox = trackedBoxRef.current;
-            const targetBox = det.found
-              ? { left: rawLeft, top: rawTop, size: rawSize }
-              : DEFAULT_TRACKED_BOX;
-            const alpha = det.found ? 0.38 : 0.2;
-            const nextBox = {
-              left: prevBox.left + (targetBox.left - prevBox.left) * alpha,
-              top: prevBox.top + (targetBox.top - prevBox.top) * alpha,
-              size: prevBox.size + (targetBox.size - prevBox.size) * alpha,
-            };
-            trackedBoxRef.current = nextBox;
-            setTrackedBoxPct(nextBox);
-            setCubeLocked(det.found);
+            if (useTracker) {
+              const det = detectCubeGridInBuffer(
+                imageData.data,
+                LIVE_CANVAS_SIZE,
+                LIVE_CANVAS_SIZE,
+                {
+                  roiFraction: ROI_FRACTION,
+                  flipHorizontal: flipRef.current,
+                  calibration: calibrationRef.current,
+                  expectedCenterColor: lockCentersRef.current
+                    ? DEFAULT_FACE_COLOR[curFace]
+                    : undefined,
+                  minConfidence: 0.48,
+                },
+              );
+              rawColors = det.sample.colors;
+              rawRgbs = det.sample.rawRgbs;
+              detFound = det.found;
+
+              if (autoTrackRef.current) {
+                const rawLeft = flipRef.current
+                  ? (1 - (det.rect.x + det.rect.size) / LIVE_CANVAS_SIZE) * 100
+                  : (det.rect.x / LIVE_CANVAS_SIZE) * 100;
+                const rawTop = (det.rect.y / LIVE_CANVAS_SIZE) * 100;
+                const rawSize = (det.rect.size / LIVE_CANVAS_SIZE) * 100;
+
+                const prevBox = trackedBoxRef.current;
+                const targetBox = det.found
+                  ? { left: rawLeft, top: rawTop, size: rawSize }
+                  : DEFAULT_TRACKED_BOX;
+                const alpha = det.found ? 0.38 : 0.2;
+                const nextBox = {
+                  left: prevBox.left + (targetBox.left - prevBox.left) * alpha,
+                  top: prevBox.top + (targetBox.top - prevBox.top) * alpha,
+                  size: prevBox.size + (targetBox.size - prevBox.size) * alpha,
+                };
+                trackedBoxRef.current = nextBox;
+                setTrackedBoxPct(nextBox);
+                setCubeLocked(det.found);
+              } else {
+                trackedBoxRef.current = DEFAULT_TRACKED_BOX;
+                setTrackedBoxPct(DEFAULT_TRACKED_BOX);
+                setCubeLocked(true);
+              }
+            } else {
+              const sample = sample3x3GridFromBuffer(
+                imageData.data,
+                LIVE_CANVAS_SIZE,
+                LIVE_CANVAS_SIZE,
+                {
+                  roiFraction: ROI_FRACTION,
+                  flipHorizontal: flipRef.current,
+                  calibration: calibrationRef.current,
+                },
+              );
+              rawColors = sample.colors;
+              rawRgbs = sample.rawRgbs;
+              trackedBoxRef.current = DEFAULT_TRACKED_BOX;
+              setTrackedBoxPct(DEFAULT_TRACKED_BOX);
+              setCubeLocked(true);
+            }
 
             // Push into rolling 5-frame temporal median/mode filter
             const history = frameHistoryRef.current;
-            history.push(det.sample.colors);
+            history.push(rawColors);
             if (history.length > 5) history.shift();
 
             const smoothedColors = computeMajorityColors(history);
             setLiveColors(smoothedColors);
-            setLiveRgbs(det.sample.rawRgbs);
+            setLiveRgbs(rawRgbs);
 
-            // Track inter-face motion so we don't accidentally double-capture the old unrotated face
+            // Track inter-face motion so auto-capture does not double-capture the old face
             if (lastCapturedRgbsRef.current && !movedSinceCaptureRef.current) {
               let rgbDiff = 0;
               for (let i = 0; i < 9; i++) {
-                const a = det.sample.rawRgbs[i];
+                const a = rawRgbs[i];
                 const b = lastCapturedRgbsRef.current[i];
                 rgbDiff += (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 3;
               }
@@ -545,45 +624,50 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
               }
             }
 
-            // Compute stability for auto-capture
-            const nowMs = Date.now();
-            const canAuto =
-              autoCaptureRef.current &&
-              !scannedFacesRef.current[curFace] &&
-              nowMs >= cooldownUntilRef.current &&
-              (movedSinceCaptureRef.current || nowMs >= cooldownUntilRef.current + 900);
+            // Compute stability for optional auto-capture
+            if (autoCaptureRef.current) {
+              const nowMs = Date.now();
+              const canAuto =
+                !scannedFacesRef.current[curFace] &&
+                nowMs >= cooldownUntilRef.current &&
+                (movedSinceCaptureRef.current || nowMs >= cooldownUntilRef.current + 900);
 
-            if (det.found) {
-              const prevSmoothed = prevSmoothedRef.current;
-              let sameCount = 0;
-              if (prevSmoothed) {
-                for (let i = 0; i < 9; i++) {
-                  if (prevSmoothed[i] === smoothedColors[i]) sameCount++;
+              if (detFound) {
+                const prevSmoothed = prevSmoothedRef.current;
+                let sameCount = 0;
+                if (prevSmoothed) {
+                  for (let i = 0; i < 9; i++) {
+                    if (prevSmoothed[i] === smoothedColors[i]) sameCount++;
+                  }
                 }
-              }
-              prevSmoothedRef.current = smoothedColors;
+                prevSmoothedRef.current = smoothedColors;
 
-              if (prevSmoothed && sameCount >= 8) {
-                stableTicksRef.current = Math.min(
-                  STABILITY_FRAMES_REQUIRED,
-                  stableTicksRef.current + 1,
-                );
+                if (prevSmoothed && sameCount >= 8) {
+                  stableTicksRef.current = Math.min(
+                    STABILITY_FRAMES_REQUIRED,
+                    stableTicksRef.current + 1,
+                  );
+                } else {
+                  stableTicksRef.current = Math.max(0, stableTicksRef.current - 1);
+                }
               } else {
-                stableTicksRef.current = Math.max(0, stableTicksRef.current - 1);
+                stableTicksRef.current = 0;
+                prevSmoothedRef.current = null;
+              }
+
+              const pct = Math.min(
+                100,
+                Math.round((stableTicksRef.current / STABILITY_FRAMES_REQUIRED) * 100),
+              );
+              setStabilityPct(pct);
+
+              if (canAuto && stableTicksRef.current >= STABILITY_FRAMES_REQUIRED) {
+                commitScannedFace(curFace, rawRgbs, true);
               }
             } else {
               stableTicksRef.current = 0;
               prevSmoothedRef.current = null;
-            }
-
-            const pct = Math.min(
-              100,
-              Math.round((stableTicksRef.current / STABILITY_FRAMES_REQUIRED) * 100),
-            );
-            setStabilityPct(pct);
-
-            if (canAuto && stableTicksRef.current >= STABILITY_FRAMES_REQUIRED) {
-              commitScannedFace(curFace, det.sample.rawRgbs, true);
+              setStabilityPct(0);
             }
           }
         }
@@ -595,45 +679,119 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
     return () => window.cancelAnimationFrame(rafId);
   }, [cameraStatus, commitScannedFace]);
 
-  const captureFromCurrentFrame = useCallback(
-    (advanceAfter: boolean) => {
-      let sampledRgbs = liveRgbs;
-      if (
-        !sampledRgbs &&
-        workCanvasRef.current &&
-        videoRef.current?.readyState &&
-        videoRef.current.readyState >= 2
-      ) {
-        workCanvasRef.current.width = LIVE_CANVAS_SIZE;
-        workCanvasRef.current.height = LIVE_CANVAS_SIZE;
-        const ctx = workCanvasRef.current.getContext('2d', { willReadFrequently: true });
-        const video = videoRef.current;
-        if (ctx) {
-          const vw = video.videoWidth;
-          const vh = video.videoHeight;
-          const side = Math.min(vw, vh);
-          const sx = (vw - side) / 2;
-          const sy = (vh - side) / 2;
-          ctx.drawImage(video, sx, sy, side, side, 0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
-          const imageData = ctx.getImageData(0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
-          sampledRgbs = detectCubeGridInBuffer(
-            imageData.data,
-            LIVE_CANVAS_SIZE,
-            LIVE_CANVAS_SIZE,
-            {
-              roiFraction: ROI_FRACTION,
-              flipHorizontal: flipRef.current,
-              calibration: calibrationRef.current,
-              expectedCenterColor: lockCenters ? DEFAULT_FACE_COLOR[activeFace] : undefined,
-            },
-          ).sample.rawRgbs;
-        }
+  // Freeze current frame into an inspectable 3x3 draft snapshot before committing to the cube.
+  const handleTakeShutterPhoto = useCallback(() => {
+    const video = videoRef.current;
+    if (
+      cameraStatus === 'active' &&
+      video &&
+      video.readyState >= 2 &&
+      video.videoWidth > 0 &&
+      video.videoHeight > 0
+    ) {
+      if (!workCanvasRef.current) {
+        workCanvasRef.current = document.createElement('canvas');
       }
-      if (!sampledRgbs || sampledRgbs.length !== 9) return;
-      commitScannedFace(activeFace, sampledRgbs, advanceAfter);
-    },
-    [activeFace, commitScannedFace, liveRgbs, lockCenters],
-  );
+      const canvas = workCanvasRef.current;
+      canvas.width = PHOTO_CANVAS_SIZE;
+      canvas.height = PHOTO_CANVAS_SIZE;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return;
+
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const side = Math.min(vw, vh);
+      const sx = (vw - side) / 2;
+      const sy = (vh - side) / 2;
+
+      ctx.save();
+      if (flipRef.current) {
+        ctx.translate(PHOTO_CANVAS_SIZE, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, sx, sy, side, side, 0, 0, PHOTO_CANVAS_SIZE, PHOTO_CANVAS_SIZE);
+      ctx.restore();
+
+      const imageData = ctx.getImageData(0, 0, PHOTO_CANVAS_SIZE, PHOTO_CANVAS_SIZE);
+      let sampledRgbs: RgbColor[];
+      let colors: SolidColor[];
+
+      if (autoTrackRef.current) {
+        const det = detectCubeGridInBuffer(
+          imageData.data,
+          PHOTO_CANVAS_SIZE,
+          PHOTO_CANVAS_SIZE,
+          {
+            roiFraction: ROI_FRACTION,
+            flipHorizontal: false,
+            calibration: calibrationRef.current,
+            expectedCenterColor: lockCentersRef.current ? DEFAULT_FACE_COLOR[activeFace] : undefined,
+            minConfidence: 0.48,
+          },
+        );
+        const snapped = det.found
+          ? {
+              left: (det.rect.x / PHOTO_CANVAS_SIZE) * 100,
+              top: (det.rect.y / PHOTO_CANVAS_SIZE) * 100,
+              size: (det.rect.size / PHOTO_CANVAS_SIZE) * 100,
+            }
+          : DEFAULT_TRACKED_BOX;
+        trackedBoxRef.current = snapped;
+        setTrackedBoxPct(snapped);
+        setCubeLocked(det.found);
+        sampledRgbs = det.sample.rawRgbs;
+        colors = [...det.sample.colors];
+      } else {
+        const sample = sample3x3GridFromBuffer(
+          imageData.data,
+          PHOTO_CANVAS_SIZE,
+          PHOTO_CANVAS_SIZE,
+          {
+            roiFraction: ROI_FRACTION,
+            flipHorizontal: false,
+            calibration: calibrationRef.current,
+          },
+        );
+        trackedBoxRef.current = DEFAULT_TRACKED_BOX;
+        setTrackedBoxPct(DEFAULT_TRACKED_BOX);
+        setCubeLocked(true);
+        sampledRgbs = sample.rawRgbs;
+        colors = [...sample.colors];
+      }
+
+      if (lockCentersRef.current) {
+        colors[4] = DEFAULT_FACE_COLOR[activeFace];
+      }
+
+      const previewUrl = canvas.toDataURL('image/jpeg', 0.9);
+      setLiveColors(colors);
+      setLiveRgbs(sampledRgbs);
+      setDraftBrush(null);
+      setDraftScan({
+        face: activeFace,
+        previewUrl,
+        rgbs: sampledRgbs,
+        colors,
+        isUpload: false,
+      });
+      return;
+    }
+
+    if (uploadedPreviewUrl && liveRgbs && liveRgbs.length === 9) {
+      const colors = liveRgbs.map((rgb) => classifyStickerRgb(rgb, calibrationRef.current));
+      if (lockCenters) {
+        colors[4] = DEFAULT_FACE_COLOR[activeFace];
+      }
+      setDraftBrush(null);
+      setDraftScan({
+        face: activeFace,
+        previewUrl: uploadedPreviewUrl,
+        rgbs: liveRgbs,
+        colors,
+        isUpload: true,
+      });
+    }
+  }, [activeFace, cameraStatus, liveRgbs, lockCenters, uploadedPreviewUrl]);
 
   const handleCalibrateCenterOnly = () => {
     if (!liveRgbs || liveRgbs.length !== 9) return;
@@ -643,7 +801,10 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
         ...prev.references,
         [centerColor]: centerRgb,
       },
-      whitePoint: centerColor === 'W' ? centerRgb : prev.whitePoint,
+      whitePoint:
+        centerColor === 'W' && isNeutralWhiteSample(centerRgb)
+          ? centerRgb
+          : prev.whitePoint,
     }));
   };
 
@@ -686,27 +847,82 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
         },
       );
 
-      setTrackedBoxPct({
+      const box = {
         left: (det.rect.x / PHOTO_CANVAS_SIZE) * 100,
         top: (det.rect.y / PHOTO_CANVAS_SIZE) * 100,
         size: (det.rect.size / PHOTO_CANVAS_SIZE) * 100,
-      });
+      };
+      trackedBoxRef.current = box;
+      setTrackedBoxPct(box);
       setCubeLocked(det.found);
 
-      const classified = commitScannedFace(activeFace, det.sample.rawRgbs, false);
+      const classified = [...det.sample.colors];
+      if (lockCenters) {
+        classified[4] = DEFAULT_FACE_COLOR[activeFace];
+      }
+
       setLiveColors(classified);
       setLiveRgbs(det.sample.rawRgbs);
-
       setCameraEnabled(false);
       setUploadedPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return url;
+      });
+      setDraftBrush(null);
+      setDraftScan({
+        face: activeFace,
+        previewUrl: url,
+        rgbs: det.sample.rawRgbs,
+        colors: classified,
+        isUpload: true,
       });
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
     };
     img.src = url;
+  };
+
+  const handleDraftCellClick = (cellIdx: number) => {
+    if (!draftScan) return;
+    if (lockCenters && cellIdx === 4) return;
+    const current = draftScan.colors[cellIdx];
+    const nextColor =
+      draftBrush ??
+      SOLID_COLORS[(SOLID_COLORS.indexOf(current) + 1) % SOLID_COLORS.length];
+    const nextColors = [...draftScan.colors];
+    nextColors[cellIdx] = nextColor;
+    setDraftScan({ ...draftScan, colors: nextColors });
+    setLiveColors(nextColors);
+  };
+
+  const handleRetakeDraft = () => {
+    const wasUpload = draftScan?.isUpload;
+    setDraftScan(null);
+    setDraftBrush(null);
+    if (wasUpload) {
+      setUploadedPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      setLiveColors(null);
+      setLiveRgbs(null);
+      setCubeLocked(false);
+    }
+  };
+
+  const handleConfirmDraftFace = () => {
+    if (!draftScan) return;
+    const confirmed = draftScan;
+    setDraftScan(null);
+    setDraftBrush(null);
+    if (confirmed.isUpload) {
+      setUploadedPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    }
+    commitScannedFace(confirmed.face, confirmed.rgbs, true, confirmed.colors);
   };
 
   const handleReclassifyAllScanned = () => {
@@ -725,7 +941,13 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
   const scannedCount = Object.keys(scannedFaces).length;
   const neighbors = FACE_NEIGHBORS[activeFace];
   const faceOffset = FACE_ORDER.indexOf(activeFace) * 9;
-  const canCapture = (cameraStatus === 'active' || !!uploadedPreviewUrl) && !!liveRgbs;
+  const canCapture = cameraStatus === 'active' || (!!uploadedPreviewUrl && !!liveRgbs);
+  const confirmTargetFace = draftScan?.face ?? activeFace;
+  const isLastUnscannedFace = SCAN_FACE_ORDER.every(
+    (f) => f === confirmTargetFace || !!scannedFaces[f],
+  );
+  const confirmNextFace =
+    SCAN_FACE_ORDER.find((f) => f !== confirmTargetFace && !scannedFaces[f]) ?? nextFace;
 
   const secondaryBtnClass = isScannerFullscreen
     ? 'bg-[#14171D] hover:bg-zinc-800 border-zinc-700 text-zinc-100'
@@ -800,14 +1022,20 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
         }
       >
         <div className={isScannerFullscreen ? 'max-w-xl mx-auto w-full space-y-2 shrink-0' : 'space-y-2.5'}>
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div
+            className={
+              isScannerFullscreen
+                ? 'flex items-start justify-between gap-2'
+                : 'flex items-center justify-between gap-2 flex-wrap'
+            }
+          >
             <div
-              className={`inline-flex items-center gap-1.5 text-xs font-bold ${
+              className={`min-w-0 flex-1 flex items-start gap-1.5 text-xs font-bold leading-snug ${
                 isScannerFullscreen ? 'text-zinc-100' : 'text-zinc-900 dark:text-zinc-100'
               }`}
             >
               <span
-                className="w-3.5 h-3.5 rounded border border-black/30 shrink-0"
+                className="w-3.5 h-3.5 mt-0.5 rounded border border-black/30 shrink-0"
                 style={{ backgroundColor: centerMeta.hex }}
               />
               <span>{t.facingHint(activeFace, centerName)}</span>
@@ -822,28 +1050,31 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                 {t.scannedCount(scannedCount)}
               </span>
 
-              <button
-                type="button"
-                data-testid="camera-fullscreen-btn"
-                onClick={() => setScannerFullscreen((v) => !v)}
-                className={`btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${
-                  isScannerFullscreen
-                    ? 'bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-100'
-                    : 'bg-white hover:bg-zinc-100 border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200'
-                }`}
-              >
-                {isScannerFullscreen ? (
-                  <>
-                    <Minimize2 className="w-3 h-3" />
-                    <span>{t.collapseBtn}</span>
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="w-3 h-3 text-[#0066FF] dark:text-blue-400" />
-                    <span>{t.expandBtn}</span>
-                  </>
-                )}
-              </button>
+              {isScannerFullscreen ? (
+                <button
+                  type="button"
+                  data-testid="camera-close-dialog-btn"
+                  onClick={() => {
+                    setDraftScan(null);
+                    setDraftBrush(null);
+                    setScannerFullscreen(false);
+                  }}
+                  className="btn-tactile min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>{t.closeDialogBtn}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="camera-fullscreen-btn"
+                  onClick={() => setScannerFullscreen(true)}
+                  className="btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer bg-white hover:bg-zinc-100 border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200"
+                >
+                  <Maximize2 className="w-3 h-3 text-[#0066FF] dark:text-blue-400" />
+                  <span>{t.expandBtn}</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -899,6 +1130,29 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
               >
                 <FlipHorizontal2 className="w-3.5 h-3.5" />
                 {t.mirrorBtn}
+              </button>
+
+              <button
+                type="button"
+                data-testid="camera-autotrack-toggle"
+                onClick={() => {
+                  setAutoTrackEnabled((prev) => {
+                    const next = !prev;
+                    if (!next) {
+                      trackedBoxRef.current = DEFAULT_TRACKED_BOX;
+                      setTrackedBoxPct(DEFAULT_TRACKED_BOX);
+                    }
+                    return next;
+                  });
+                }}
+                className={`btn-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                  autoTrackEnabled
+                    ? 'bg-[#0066FF] border-[#0066FF] text-white'
+                    : secondaryBtnClass
+                }`}
+              >
+                <Scan className="w-3.5 h-3.5" />
+                {t.autoTrackToggle}
               </button>
 
               <button
@@ -983,7 +1237,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
         <div
           className={
             isScannerFullscreen
-              ? 'flex-1 min-h-0 flex flex-col items-center justify-center gap-2'
+              ? 'shrink-0 my-auto flex flex-col items-center gap-1.5 py-1'
               : 'flex flex-col items-center gap-2 pt-1'
           }
         >
@@ -991,9 +1245,10 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
 
           {/* Square Camera Reticle Container (click inline to focus fullscreen; click in focus to refocus lens) */}
           <div
-            role={cameraStatus === 'active' || uploadedPreviewUrl ? 'button' : undefined}
-            tabIndex={cameraStatus === 'active' || uploadedPreviewUrl ? 0 : undefined}
+            role={!draftScan && (cameraStatus === 'active' || uploadedPreviewUrl) ? 'button' : undefined}
+            tabIndex={!draftScan && (cameraStatus === 'active' || uploadedPreviewUrl) ? 0 : undefined}
             onClick={() => {
+              if (draftScan) return;
               if (cameraStatus !== 'active' && !uploadedPreviewUrl) return;
               if (!isScannerFullscreen) {
                 setScannerFullscreen(true);
@@ -1002,16 +1257,22 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
               }
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (cameraStatus === 'active' || uploadedPreviewUrl)) {
+              if (
+                !draftScan &&
+                e.key === 'Enter' &&
+                (cameraStatus === 'active' || uploadedPreviewUrl)
+              ) {
                 if (!isScannerFullscreen) setScannerFullscreen(true);
                 else pulseAutofocus();
               }
             }}
             className={`relative aspect-square rounded-xl overflow-hidden bg-zinc-950 border shrink-0 transition-all ${
               isScannerFullscreen
-                ? 'w-[min(92vw,50dvh)] sm:w-[min(86vw,54dvh)] max-w-[520px] border-zinc-700 cursor-crosshair'
-                : 'w-full max-w-[248px] sm:max-w-[260px] border-zinc-300 dark:border-zinc-700 cursor-pointer'
-            }`}
+                ? draftScan
+                  ? 'w-[min(78vw,30dvh)] sm:w-[min(80vw,42dvh)] max-w-[440px] border-zinc-700'
+                  : 'w-[min(86vw,38dvh)] sm:w-[min(86vw,50dvh)] max-w-[500px] border-zinc-700'
+                : 'w-full max-w-[248px] sm:max-w-[260px] border-zinc-300 dark:border-zinc-700'
+            } ${draftScan ? '' : isScannerFullscreen ? 'cursor-crosshair' : 'cursor-pointer'}`}
           >
               {/* Video element stays mounted whenever camera is enabled so ref binds cleanly */}
               <video
@@ -1021,19 +1282,29 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                 autoPlay
                 className={`w-full h-full object-cover ${
                   flipHorizontal ? '-scale-x-100' : ''
-                } ${cameraStatus === 'active' ? 'opacity-100' : 'opacity-0'}`}
+                } ${cameraStatus === 'active' && !draftScan ? 'opacity-100' : 'opacity-0'}`}
               />
 
-              {uploadedPreviewUrl && cameraStatus !== 'active' && (
+              {draftScan ? (
                 <img
-                  src={uploadedPreviewUrl}
-                  alt={activeFace}
+                  src={draftScan.previewUrl}
+                  data-testid="camera-frozen-preview"
+                  alt={draftScan.face}
                   className="absolute inset-0 w-full h-full object-cover"
                 />
+              ) : (
+                uploadedPreviewUrl &&
+                cameraStatus !== 'active' && (
+                  <img
+                    src={uploadedPreviewUrl}
+                    alt={activeFace}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )
               )}
 
-              {/* Dynamic Auto-Tracking 3x3 Reticle */}
-              {(cameraStatus === 'active' || uploadedPreviewUrl) && (
+              {/* 3x3 Reticle (fixed center guide by default, optional contour box when Auto-Track is on) */}
+              {(cameraStatus === 'active' || !!uploadedPreviewUrl || !!draftScan) && (
                 <>
                   <div
                     data-testid="camera-tracking-reticle"
@@ -1044,15 +1315,15 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                       height: `${trackedBoxPct.size}%`,
                     }}
                     className={`pointer-events-none absolute rounded-lg border-2 shadow-[0_0_0_9999px_rgba(9,10,12,0.48)] grid grid-cols-3 grid-rows-3 gap-0.5 p-0.5 transition-[left,top,width,height,border-color] duration-100 ease-out ${
-                      captureFlashFace
+                      draftScan || captureFlashFace
                         ? 'border-emerald-400'
-                        : cubeLocked
+                        : !autoTrackEnabled || cubeLocked
                         ? 'border-[#0066FF]'
                         : 'border-white/55 border-dashed'
                     }`}
                   >
                     {Array.from({ length: 9 }, (_, idx) => {
-                      const predicted = liveColors?.[idx];
+                      const predicted = draftScan ? draftScan.colors[idx] : liveColors?.[idx];
                       const predictedHex = predicted ? COLOR_META[predicted].hex : undefined;
                       return (
                         <div
@@ -1076,14 +1347,14 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                     })}
                   </div>
 
-                  {/* Live Tracking / Auto-Capture Status Pill */}
-                  {(cameraStatus === 'active' || captureFlashFace) && (
+                  {/* Live Tracking / Fixed Guide / Captured Status Pill */}
+                  {(cameraStatus === 'active' || captureFlashFace) && !draftScan && (
                     <div className="pointer-events-none absolute bottom-2 inset-x-2 flex justify-center">
                       <div
                         className={`max-w-full px-2.5 py-1 rounded-md backdrop-blur-md border text-[10px] font-semibold tracking-tight truncate ${
                           captureFlashFace
                             ? 'bg-emerald-950/90 border-emerald-400/70 text-emerald-200'
-                            : cubeLocked
+                            : !autoTrackEnabled || cubeLocked
                             ? 'bg-zinc-950/85 border-[#0066FF]/70 text-zinc-100'
                             : 'bg-zinc-950/75 border-zinc-700 text-zinc-300'
                         }`}
@@ -1091,6 +1362,8 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                         <div>
                           {captureFlashFace
                             ? t.statusCapturedFlash(captureFlashFace)
+                            : !autoTrackEnabled
+                            ? t.fixedGridHint
                             : cubeLocked
                             ? autoCaptureEnabled
                               ? t.statusLockedHold(stabilityPct)
@@ -1112,7 +1385,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
               )}
 
               {/* Camera Status Overlays */}
-              {cameraStatus !== 'active' && !uploadedPreviewUrl && (
+              {cameraStatus !== 'active' && !uploadedPreviewUrl && !draftScan && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center p-3.5 text-center gap-2 bg-zinc-900/95 text-zinc-200">
                   {cameraStatus === 'starting' ? (
                     <>
@@ -1177,7 +1450,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
           {renderEdgeHintBadge(tp.edgeBottom, neighbors.bottom)}
         </div>
 
-        {/* Capture Actions + Calibration Dock */}
+        {/* Capture Actions + Confirm Stage + Calibration Dock */}
         <div
           className={
             isScannerFullscreen
@@ -1185,53 +1458,142 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
               : 'space-y-2.5'
           }
         >
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
-              disabled={!canCapture}
-              data-testid="camera-capture-next-btn"
-              onClick={() => captureFromCurrentFrame(true)}
-              className="btn-tactile min-h-[44px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#0066FF] hover:bg-[#1D74FF] disabled:opacity-45 text-white cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-              <span>{t.captureNextBtn(activeFace, nextFace)}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+          {draftScan ? (
+            <div data-testid="camera-confirm-dock" className="space-y-2 pt-1">
+              <p
+                className={`text-[11px] font-medium leading-snug ${
+                  isScannerFullscreen ? 'text-zinc-300' : 'text-zinc-600 dark:text-zinc-300'
+                }`}
+              >
+                {t.confirmHint}
+              </p>
 
-            <button
-              type="button"
-              disabled={!canCapture}
-              data-testid="camera-capture-btn"
-              onClick={() => captureFromCurrentFrame(false)}
-              className={`btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-45 cursor-pointer ${secondaryBtnClass}`}
-            >
-              <Camera className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
-              {t.captureBtn(activeFace)}
-            </button>
+              <div className="flex items-center gap-3">
+                <div
+                  data-testid="camera-confirm-grid"
+                  className={`grid grid-cols-3 gap-1 p-1.5 rounded-lg border shrink-0 ${
+                    isScannerFullscreen
+                      ? 'bg-[#14171D] border-zinc-700'
+                      : 'bg-zinc-200/80 dark:bg-[#14171D] border-zinc-300 dark:border-zinc-800'
+                  }`}
+                >
+                  {draftScan.colors.map((cellColor, cellIdx) => {
+                    const isCenter = cellIdx === 4;
+                    const isLockedCenter = lockCenters && isCenter;
+                    return (
+                      <button
+                        key={cellIdx}
+                        type="button"
+                        data-testid={`camera-draft-cell-${cellIdx}`}
+                        disabled={isLockedCenter}
+                        onClick={() => handleDraftCellClick(cellIdx)}
+                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-md border-2 flex items-center justify-center transition ${
+                          isLockedCenter
+                            ? 'cursor-default border-black/35'
+                            : 'border-white/30 hover:border-[#0066FF] cursor-pointer active:scale-95'
+                        }`}
+                        style={{ backgroundColor: COLOR_META[cellColor].hex }}
+                      >
+                        {isCenter && (
+                          <span className="w-2 h-2 rounded-full bg-zinc-900/60" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
 
-            <button
-              type="button"
-              disabled={!canCapture}
-              data-testid="camera-calibrate-center-btn"
-              onClick={handleCalibrateCenterOnly}
-              className={`btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-45 cursor-pointer ${secondaryBtnClass}`}
-            >
-              <Pipette className="w-3.5 h-3.5 text-amber-500" />
-              {t.calibrateBtn}
-            </button>
+                <div className="grid grid-cols-3 gap-1.5 flex-1">
+                  {SOLID_COLORS.map((color) => {
+                    const isBrushSelected = draftBrush === color;
+                    const meta = COLOR_META[color];
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        data-testid={`camera-draft-brush-${color}`}
+                        onClick={() =>
+                          setDraftBrush((prev) => (prev === color ? null : color))
+                        }
+                        className={`btn-tactile min-h-[36px] flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                          isBrushSelected
+                            ? 'bg-[#0066FF]/15 border-[#0066FF] ring-1 ring-[#0066FF] text-[#0066FF] dark:text-white'
+                            : secondaryBtnClass
+                        }`}
+                      >
+                        <span
+                          className="w-4 h-4 rounded border border-black/25 shrink-0"
+                          style={{ backgroundColor: meta.hex }}
+                        />
+                        <span>{color}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            {isScannerFullscreen && scannedCount >= 6 && (
+              <div className="grid grid-cols-5 gap-2 pt-0.5">
+                <button
+                  type="button"
+                  data-testid="camera-retake-btn"
+                  onClick={handleRetakeDraft}
+                  className={`btn-tactile min-h-[48px] col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold border cursor-pointer ${secondaryBtnClass}`}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>{t.retakeBtn}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="camera-confirm-face-btn"
+                  onClick={handleConfirmDraftFace}
+                  className="btn-tactile min-h-[48px] col-span-3 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>
+                    {isLastUnscannedFace
+                      ? t.confirmFaceDoneBtn(confirmTargetFace)
+                      : t.confirmFaceNextBtn(confirmTargetFace, confirmNextFace)}
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 pt-1">
               <button
                 type="button"
-                data-testid="camera-finish-fullscreen-btn"
-                onClick={() => setScannerFullscreen(false)}
-                className="btn-tactile min-h-[44px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                disabled={!canCapture}
+                data-testid="camera-shutter-btn"
+                onClick={handleTakeShutterPhoto}
+                className="btn-tactile min-h-[48px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold bg-[#0066FF] hover:bg-[#1D74FF] disabled:opacity-45 text-white cursor-pointer"
               >
-                <Check className="w-4 h-4" />
-                <span>{t.finishFullscreenBtn}</span>
+                <Camera className="w-4 h-4" />
+                <span>{t.shutterBtn(activeFace)}</span>
               </button>
-            )}
-          </div>
+
+              <button
+                type="button"
+                disabled={!canCapture}
+                data-testid="camera-calibrate-center-btn"
+                onClick={handleCalibrateCenterOnly}
+                className={`btn-tactile min-h-[40px] col-span-2 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border disabled:opacity-45 cursor-pointer ${secondaryBtnClass}`}
+              >
+                <Pipette className="w-3.5 h-3.5 text-amber-500" />
+                {t.calibrateBtn}
+              </button>
+
+              {isScannerFullscreen && scannedCount >= 6 && (
+                <button
+                  type="button"
+                  data-testid="camera-finish-fullscreen-btn"
+                  onClick={() => setScannerFullscreen(false)}
+                  className="btn-tactile min-h-[44px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{t.finishFullscreenBtn}</span>
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Room Lighting Calibration Row */}
           <div

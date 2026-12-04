@@ -247,6 +247,15 @@ describe('colorScanner', () => {
     expect(det.sample.colors).toEqual(expected);
   });
 
+  it('distinguishes phone AWB shades: warm White, crimson Red vs bright Orange, and cyan-cast Green', () => {
+    expect(classifyStickerRgb([242, 224, 176])).toBe('W'); // warm tungsten White without whitePoint
+    expect(classifyStickerRgb([224, 82, 48])).toBe('R');   // phone AWB lighter Red (h~14deg)
+    expect(classifyStickerRgb([242, 118, 24])).toBe('O');  // genuine Orange
+    expect(classifyStickerRgb([238, 206, 36])).toBe('Y');  // bright Yellow
+    expect(classifyStickerRgb([24, 168, 146])).toBe('G');  // cyan-cast Green
+    expect(classifyStickerRgb([34, 96, 224])).toBe('B');   // Blue
+  });
+
   it('rejects a blank wall with found=false and stabilizes rolling predictions', () => {
     const W = 160;
     const H = 160;

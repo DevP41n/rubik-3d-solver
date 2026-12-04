@@ -119,18 +119,28 @@ export function applyWhiteBalance(rgb: RgbColor, whitePoint?: RgbColor): RgbColo
   ];
 }
 
+/** Check whether a sampled RGB looks bright & neutral enough to safely serve as white-balance reference. */
+export function isNeutralWhiteSample([r, g, b]: RgbColor): boolean {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const s = max <= 0 ? 1 : (max - min) / max;
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luma >= 105 && s <= 0.36;
+}
+
 /**
  * Classify a single sampled RGB color into one of the 6 cube colors (`W`, `Y`, `G`, `B`, `R`, `O`).
- * Uses calibrated camera Lab references when complete/available, blended with white-balanced HSV + Lab rules.
+ * Uses calibrated camera Lab references when all 6 centers exist, blended with phone-AWB-resilient HSV + Lab rules.
  */
 export function classifyStickerRgb(
   rawRgb: RgbColor,
   calibration?: ScannerCalibration,
 ): SolidColor {
-  const whiteRef = calibration?.whitePoint ?? calibration?.references?.W;
+  const rawWhiteRef = calibration?.whitePoint ?? calibration?.references?.W;
+  const safeWhiteRef = rawWhiteRef && isNeutralWhiteSample(rawWhiteRef) ? rawWhiteRef : undefined;
   const refs = calibration?.references;
 
-  // If the user has calibrated all 6 face centers from the live feed, direct Lab matching is most accurate.
+  // Use direct perceptual Lab matching only once all 6 centers have been calibrated cleanly.
   if (refs && refs.W && refs.Y && refs.G && refs.B && refs.R && refs.O) {
     const sampleLab = rgbToLab(rawRgb);
     let bestColor: SolidColor = 'W';
@@ -148,54 +158,45 @@ export function classifyStickerRgb(
     return bestColor;
   }
 
-  const balanced = applyWhiteBalance(rawRgb, whiteRef);
+  const balanced = applyWhiteBalance(rawRgb, safeWhiteRef);
   const [l, a, bLab] = rgbToLab(balanced);
   const chroma = Math.hypot(a, bLab);
   const [h, s, v] = rgbToHsv(balanced);
+  const [br, bg, bb] = balanced;
 
-  // If partial references exist, check whether raw sample is already very close to a calibrated swatch.
-  if (refs) {
-    const rawLab = rgbToLab(rawRgb);
-    let bestCalColor: SolidColor | null = null;
-    let bestCalDist = 18; // tight match threshold for partial calibration
-    for (const color of ['W', 'Y', 'G', 'B', 'R', 'O'] as const) {
-      const refRgb = refs[color];
-      if (!refRgb) continue;
-      const dist = labDistance(rawLab, rgbToLab(refRgb), 0.7);
-      if (dist < bestCalDist) {
-        bestCalDist = dist;
-        bestCalColor = color;
-      }
-    }
-    if (bestCalColor) return bestCalColor;
-  }
-
-  // White check: low saturation / chroma and relatively high lightness.
-  if ((s < 0.27 && v > 0.36) || (chroma < 22 && l > 52)) {
+  // White check: tolerates warm indoor tungsten light without misclassifying saturated Yellow.
+  if ((s < 0.35 && v > 0.38 && chroma < 34) || (chroma < 24 && l > 50)) {
     return 'W';
   }
 
-  // Chromatic rules in Hue + Lab space:
-  if (h >= 39 && h <= 80 && bLab > 20) {
-    return 'Y';
-  }
-  if (h > 80 && h <= 172) {
+  // Green vs Blue separation (handles slightly cyan LED casts on Green stickers)
+  if (h > 78 && h <= 182 && bg >= bb * 0.94) {
     return 'G';
   }
-  if (h > 172 && h <= 272) {
+  if ((h > 175 && h <= 275) || (bb > bg * 1.12 && bLab < -14)) {
     return 'B';
   }
 
-  // Distinguish Red vs Orange (around hue 0..39 and 315..360) using both hue angle and Green/Red balance.
-  if (h >= 12 && h < 39) {
-    return 'O';
+  // Red / Orange / Yellow separation using both Hue angle and G-over-R luminance proportion
+  const baseMin = Math.min(bg, bb);
+  const rgSpan = Math.max(1, br - baseMin);
+  const rgFraction = (bg - baseMin) / rgSpan;
+
+  if ((h >= 42 && h <= 80) || (h >= 37 && rgFraction >= 0.74 && bLab > 24)) {
+    return 'Y';
   }
-  if (h > 272 || h < 12) {
-    // Some bright coral reds vs dim orange overlap near 10..16 deg; check lightness & b* excess over a*
-    if (h >= 8 && h < 12 && bLab > a * 0.92 && l > 58) {
-      return 'O';
+
+  if (h > 275 || h < 42) {
+    if (h < 18 && rgFraction < 0.28) {
+      return 'R';
     }
-    return 'R';
+    if (h > 275 || rgFraction < 0.22) {
+      return 'R';
+    }
+    if (rgFraction >= 0.74 && bLab > 32 && l > 65) {
+      return 'Y';
+    }
+    return 'O';
   }
 
   // Fallback to closest Lab prototype.
