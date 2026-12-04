@@ -28,9 +28,9 @@ import {
   Grid2x2,
   Grid3x3,
   Lock,
+  Play,
   RotateCcw,
   Shuffle,
-  Sparkles,
   Trash2,
   Undo2,
   Unlock,
@@ -334,16 +334,16 @@ export const ColorPalette: React.FC = () => {
               </button>
             </div>
 
-            {/* Flexible 3-Tab Switcher: Free 3D | By Center | Camera Scan */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg bg-zinc-100 dark:bg-[#0D0F12] border border-zinc-200 dark:border-zinc-800">
+            {/* macOS Segmented Switcher: Free 3D | By Center | Camera Scan */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/[0.05] dark:bg-black/35 border border-black/[0.08] dark:border-white/[0.07]">
               <button
                 type="button"
                 data-testid="paint-tab-3d"
                 onClick={() => handleSelectPaintTab('3d')}
-                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   paintTab === '3d'
-                    ? 'bg-white text-zinc-950 border border-zinc-200 dark:bg-zinc-800 dark:text-white dark:border-zinc-700'
-                    : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 border border-transparent'
+                    ? 'bg-white text-[#111113] shadow-sm dark:bg-[#2C2D35] dark:text-white border border-black/10 dark:border-white/12'
+                    : 'text-[#575860] hover:text-[#111113] dark:text-[#9898A2] dark:hover:text-white border border-transparent'
                 }`}
               >
                 <Box className="w-3.5 h-3.5 shrink-0" />
@@ -353,10 +353,10 @@ export const ColorPalette: React.FC = () => {
                 type="button"
                 data-testid="paint-tab-center"
                 onClick={() => handleSelectPaintTab('center')}
-                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   paintTab === 'center'
-                    ? 'bg-white text-zinc-950 border border-zinc-200 dark:bg-zinc-800 dark:text-white dark:border-zinc-700'
-                    : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 border border-transparent'
+                    ? 'bg-white text-[#111113] shadow-sm dark:bg-[#2C2D35] dark:text-white border border-black/10 dark:border-white/12'
+                    : 'text-[#575860] hover:text-[#111113] dark:text-[#9898A2] dark:hover:text-white border border-transparent'
                 }`}
               >
                 <Grid3x3 className="w-3.5 h-3.5 shrink-0" />
@@ -366,10 +366,10 @@ export const ColorPalette: React.FC = () => {
                 type="button"
                 data-testid="paint-tab-camera"
                 onClick={() => handleSelectPaintTab('camera')}
-                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
+                className={`btn-tactile inline-flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap cursor-pointer ${
                   paintTab === 'camera'
-                    ? 'bg-[#0066FF] text-white border border-[#0066FF]'
-                    : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100 border border-transparent'
+                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] text-white shadow-sm border border-transparent'
+                    : 'text-[#575860] hover:text-[#111113] dark:text-[#9898A2] dark:hover:text-white border border-transparent'
                 }`}
               >
                 <Camera className="w-3.5 h-3.5 shrink-0" />
@@ -389,29 +389,29 @@ export const ColorPalette: React.FC = () => {
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35'
                       : count > 9
                       ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/35'
-                      : 'bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700';
+                      : 'bg-black/[0.05] text-[#575860] border-black/10 dark:bg-white/[0.06] dark:text-[#9898A2] dark:border-white/10';
 
                   return (
                     <button
                       key={color}
                       type="button"
                       onClick={() => setSelectedColor(color)}
-                      className={`btn-tactile group relative flex items-center justify-between gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-lg border cursor-pointer ${
+                      className={`btn-tactile group relative flex items-center justify-between gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-xl border cursor-pointer ${
                         isSelected
-                          ? 'bg-[#0066FF]/8 border-[#0066FF] dark:bg-blue-500/12 dark:border-blue-500'
-                          : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:hover:border-zinc-700'
+                          ? 'bg-white border-[#007AFF] ring-1 ring-[#007AFF]/35 dark:bg-white/[0.09] dark:border-[#0A84FF] dark:ring-[#0A84FF]/40 shadow-sm'
+                          : 'bg-white/60 border-black/10 hover:border-black/20 dark:bg-white/[0.03] dark:border-white/[0.07] dark:hover:border-white/18'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                         <span
-                          className="w-5 h-5 sm:w-6 sm:h-6 rounded-md shrink-0 border border-zinc-400/70 dark:border-black/40"
+                          className="swatch-cap w-5 h-5 sm:w-6 sm:h-6 rounded-md shrink-0 border border-black/15 dark:border-black/40"
                           style={{ backgroundColor: meta.hex }}
                         />
                         <div className="text-left min-w-0">
-                          <div className="text-xs font-semibold text-zinc-950 dark:text-zinc-100 truncate">
+                          <div className="text-xs font-semibold text-[#111113] dark:text-[#F5F5F7] truncate">
                             {colorLabel}
                           </div>
-                          <div className="text-[10px] font-mono text-zinc-500">
+                          <div className="text-[10px] font-mono text-[#575860] dark:text-[#9898A2]">
                             {t.keyPrefix} {idx + 1}
                           </div>
                         </div>
@@ -498,7 +498,7 @@ export const ColorPalette: React.FC = () => {
                           }`}
                         >
                           <span
-                            className="w-5 h-5 rounded border border-zinc-400/70 dark:border-black/40"
+                            className="swatch-cap w-5 h-5 rounded border border-zinc-400/60 dark:border-black/40"
                             style={{ backgroundColor: meta.hex }}
                           />
                           <span
@@ -648,8 +648,8 @@ export const ColorPalette: React.FC = () => {
                 onClick={() => setSelectedColor('X')}
                 className={`btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border cursor-pointer ${
                   selectedColor === 'X'
-                    ? 'bg-[#0066FF]/10 border-[#0066FF] text-[#0066FF] dark:bg-blue-500/15 dark:border-blue-500 dark:text-blue-400'
-                    : 'bg-zinc-50 border-zinc-200 text-zinc-700 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-700'
+                    ? 'bg-[#111113] border-[#111113] text-[#F4F4F0] dark:bg-[#F4F4F0] dark:border-[#F4F4F0] dark:text-[#111113]'
+                    : 'bg-[#FAF9F6] border-[#DCD9D0] text-[#111113] hover:border-[#9E9B92] dark:bg-[#111114] dark:border-[#26262B] dark:text-[#E4E4E0] dark:hover:border-[#3A3A42]'
                 }`}
               >
                 <Eraser className="w-3.5 h-3.5" />
@@ -659,9 +659,9 @@ export const ColorPalette: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNetModalOpen(true)}
-                className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 text-zinc-900 dark:bg-[#181B21] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100 cursor-pointer"
+                className="btn-tactile inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-[#FAF9F6] hover:bg-[#EAE8E1] border border-[#DCD9D0] text-[#111113] dark:bg-[#18181C] dark:hover:bg-[#222227] dark:border-[#2E2E35] dark:text-[#F4F4F0] cursor-pointer"
               >
-                <Grid2x2 className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
+                <Grid2x2 className="w-3.5 h-3.5 text-[#575652] dark:text-[#9B9A94]" />
                 {t.openNet2D}
               </button>
             </div>
@@ -670,9 +670,9 @@ export const ColorPalette: React.FC = () => {
               type="button"
               onClick={startPaintWizard}
               data-testid="start-wizard-btn"
-              className="btn-tactile w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-800 dark:bg-[#0D0F12] dark:hover:bg-zinc-800/80 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer"
+              className="btn-tactile w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-[#FAF9F6] hover:bg-[#EAE8E1] border border-[#DCD9D0] text-[#111113] dark:bg-[#111114] dark:hover:bg-[#1A1A1F] dark:border-[#26262B] dark:text-[#E4E4E0] cursor-pointer"
             >
-              <Wand2 className="w-3.5 h-3.5 text-[#0066FF] dark:text-blue-400" />
+              <Wand2 className="w-3.5 h-3.5 text-[#FF4D00]" />
               {t.wizardStartBtn}
             </button>
 
@@ -768,9 +768,9 @@ export const ColorPalette: React.FC = () => {
             type="button"
             disabled={!validation.valid || isSolving}
             onClick={() => void solveCurrentCube()}
-            className="btn-tactile w-full inline-flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-lg text-sm font-bold bg-[#0066FF] hover:bg-[#1D74FF] disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 text-white cursor-pointer disabled:cursor-not-allowed"
+            className="btn-tactile btn-primary-studio w-full inline-flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#2997FF] text-white disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 cursor-pointer disabled:cursor-not-allowed"
           >
-            <Sparkles className="w-4 h-4" />
+            <Play className="w-3.5 h-3.5 fill-current" />
             {isSolving ? t.solving : t.solveNow}
           </button>
 

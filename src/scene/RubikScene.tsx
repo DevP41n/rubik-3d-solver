@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
   COLOR_META,
@@ -152,29 +152,67 @@ export const RubikScene: React.FC = () => {
     { id: 'D', label: 'D' },
   ];
 
-  const bgColor = theme === 'dark' ? '#0C0E12' : '#EAECEF';
+  const shadowTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+      grad.addColorStop(0.55, 'rgba(0, 0, 0, 0.26)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      shadowTexture.dispose();
+    };
+  }, [shadowTexture]);
 
   return (
-    <div className="relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl overflow-hidden bg-[#EAECEF] dark:bg-[#0C0E12] border border-zinc-200 dark:border-zinc-800 transition-colors duration-150">
+    <div className="studio-stage relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 transition-colors duration-150">
       <Canvas
         dpr={[1, 2]}
         camera={{ position: CAMERA_PRESETS.ISO, fov: 40, near: 0.1, far: 50 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       >
-        <color attach="background" args={[bgColor]} />
-        <ambientLight intensity={theme === 'dark' ? 0.95 : 1.05} />
-        <directionalLight position={[6, 8, 7]} intensity={1.35} />
-        <directionalLight position={[-6, -5, -4]} intensity={0.55} color="#cbd5e1" />
+        <ambientLight intensity={theme === 'dark' ? 0.58 : 0.72} />
+        <directionalLight position={[6, 9, 7]} intensity={1.35} color="#fffcf7" />
+        <directionalLight position={[-6, -4, -5]} intensity={0.55} color="#e4e4e7" />
         <directionalLight position={[0, -6, 5]} intensity={0.35} />
+        <Environment frames={1} resolution={128}>
+          <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2.6, 0, 0]} scale={[8, 4, 1]} />
+          <Lightformer form="rect" intensity={1.3} color="#f5f5f4" position={[-6, 2, -2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
+          <Lightformer form="rect" intensity={1.0} color="#fafaf9" position={[6, -1, 4]} rotation={[0, -Math.PI / 2.3, 0]} scale={[5, 3, 1]} />
+        </Environment>
 
         <PivotController />
         {arrowMove && <MoveArrow3D move={arrowMove} />}
+
+        {/* Soft Studio Contact Shadow Disc under Cube */}
+        <mesh position={[0, -2.02, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+          <planeGeometry args={[5.2, 5.2]} />
+          <meshBasicMaterial
+            map={shadowTexture}
+            transparent
+            opacity={theme === 'dark' ? 0.58 : 0.24}
+            depthWrite={false}
+          />
+        </mesh>
+
         <CameraRig />
       </Canvas>
 
       {/* Top Overlay Row: Orientation Badge (left) + Swipe-to-Turn & Fullscreen (right) */}
-      <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-start justify-between gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-white/92 dark:bg-[#111317]/92 backdrop-blur-md border border-zinc-200 dark:border-zinc-800 text-[11px] sm:text-xs text-zinc-800 dark:text-zinc-200 max-w-[calc(100%-8.5rem)] sm:max-w-none">
+      <div className="pointer-events-none absolute top-2.5 inset-x-2.5 flex items-start justify-between gap-2 z-10">
+        <div className="pointer-events-auto inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-white/80 dark:bg-[#191A21]/78 backdrop-blur-2xl border border-black/10 dark:border-white/12 shadow-sm text-[11px] sm:text-xs text-[#111113] dark:text-zinc-200 max-w-[calc(100%-8.5rem)] sm:max-w-none">
           <span className="hidden sm:inline font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">
             {t.orientationTitle}
           </span>
@@ -240,10 +278,10 @@ export const RubikScene: React.FC = () => {
                 type="button"
                 onClick={toggleSwipeToTurn}
                 data-testid="swipe-toggle-btn"
-                className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold backdrop-blur-md border cursor-pointer whitespace-nowrap ${
+                className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-2xl border cursor-pointer whitespace-nowrap ${
                   swipeToTurnEnabled
-                    ? 'bg-[#0066FF] border-[#0066FF] text-white'
-                    : 'bg-white/92 border-zinc-200 text-zinc-600 dark:bg-[#111317]/92 dark:border-zinc-800 dark:text-zinc-400'
+                    ? 'bg-[#007AFF] dark:bg-[#0A84FF] border-transparent text-white shadow-sm'
+                    : 'bg-white/80 border-black/10 text-[#111113] shadow-sm dark:bg-[#191A21]/78 dark:border-white/12 dark:text-zinc-200'
                 }`}
               >
                 <Hand className="w-3.5 h-3.5 shrink-0" />
@@ -257,10 +295,10 @@ export const RubikScene: React.FC = () => {
               data-testid="cube-fullscreen-btn"
               title={isCubeFullscreen ? t.exitFullscreenTitle : t.fullscreenTitle}
               aria-label={isCubeFullscreen ? t.exitFullscreenTitle : t.fullscreenTitle}
-              className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold backdrop-blur-md border cursor-pointer whitespace-nowrap ${
+              className={`btn-tactile pointer-events-auto inline-flex items-center gap-1 sm:gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-2xl border cursor-pointer whitespace-nowrap ${
                 isCubeFullscreen
-                  ? 'bg-[#0066FF] border-[#0066FF] text-white'
-                  : 'bg-white/92 hover:bg-white border-zinc-200 text-zinc-700 dark:bg-[#111317]/92 dark:hover:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-200'
+                  ? 'bg-[#007AFF] dark:bg-[#0A84FF] border-transparent text-white shadow-sm'
+                  : 'bg-white/80 hover:bg-white border-black/10 text-[#111113] shadow-sm dark:bg-[#191A21]/78 dark:hover:bg-[#232530] dark:border-white/12 dark:text-zinc-200'
               }`}
             >
               {isCubeFullscreen ? (
@@ -278,7 +316,7 @@ export const RubikScene: React.FC = () => {
               )}
             </button>
           </div>
-          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/88 dark:bg-[#111317]/88 backdrop-blur-md border border-zinc-200/80 dark:border-zinc-800 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <div className="hidden sm:block px-2.5 py-1 rounded-lg bg-white/88 dark:bg-[#17171A]/88 backdrop-blur-md border border-[#DCD9D0] dark:border-[#2C2C32] shadow-sm text-[11px] text-zinc-500 dark:text-zinc-400">
             {mode === 'paint' ? t.hintPaint : swipeToTurnEnabled ? t.hintSwipe : t.hintRotate}
             {isCubeFullscreen ? ` • ${t.fullscreenEscHint}` : ''}
           </div>
@@ -287,7 +325,7 @@ export const RubikScene: React.FC = () => {
 
       {/* Bottom Dock: Optional Fullscreen Quick HUD + Quick Camera Snaps */}
       <div
-        className={`pointer-events-none absolute bottom-2.5 inset-x-2.5 flex flex-col gap-2 ${
+        className={`pointer-events-none absolute bottom-2.5 inset-x-2.5 flex flex-col gap-2 z-10 ${
           isCubeFullscreen ? 'items-center' : 'items-center sm:items-start'
         }`}
       >
@@ -414,14 +452,14 @@ export const RubikScene: React.FC = () => {
           </div>
         )}
 
-        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg bg-white/92 dark:bg-[#111317]/92 backdrop-blur-md border border-zinc-200 dark:border-zinc-800">
+        <div className="pointer-events-auto max-w-full overflow-x-auto no-scrollbar flex items-center gap-0.5 sm:gap-1 p-1 rounded-lg bg-white/90 dark:bg-[#17171A]/90 backdrop-blur-md border border-[#DCD9D0] dark:border-[#2C2C32] shadow-sm">
           {quickViews.map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => requestCameraView(v.id === 'ISO' && mode === 'learn' ? 'LEARN_ISO' : v.id)}
               title={v.id === 'ISO' ? t.view3DTitle : t.viewFaceTitle(v.id)}
-              className="btn-tactile px-2 py-1 text-[11px] sm:text-xs font-mono font-semibold rounded-md text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-800 cursor-pointer shrink-0"
+              className="btn-tactile px-2 py-1 text-[11px] sm:text-xs font-mono font-semibold rounded-md text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200/75 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/10 cursor-pointer shrink-0"
             >
               {v.label}
             </button>

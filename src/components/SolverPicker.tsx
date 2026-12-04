@@ -32,20 +32,26 @@ export const SolverPicker: React.FC<SolverPickerProps> = ({ onSelect }) => {
               }}
               className={`btn-tactile flex flex-col items-start px-3 py-2 rounded-lg border text-left cursor-pointer last:col-span-2 sm:last:col-span-1 ${
                 isSelected
-                  ? 'bg-[#0066FF]/8 border-[#0066FF] dark:bg-blue-500/12 dark:border-blue-500'
-                  : 'bg-zinc-50 border-zinc-200 hover:border-zinc-300 dark:bg-[#0D0F12] dark:border-zinc-800 dark:hover:border-zinc-700'
+                  ? 'bg-[#007AFF] border-[#007AFF] text-white dark:bg-[#0A84FF] dark:border-[#0A84FF] dark:text-white shadow-sm'
+                  : 'bg-white/60 border-black/10 hover:border-black/20 dark:bg-white/[0.04] dark:border-white/[0.08] dark:hover:border-white/20'
               }`}
             >
               <span
                 className={`text-xs font-bold leading-tight ${
                   isSelected
-                    ? 'text-[#0066FF] dark:text-blue-400'
-                    : 'text-zinc-900 dark:text-zinc-100'
+                    ? 'text-white'
+                    : 'text-[#111113] dark:text-[#F5F5F7]'
                 }`}
               >
                 {meta.name}
               </span>
-              <span className="text-[11px] font-mono font-medium text-zinc-500 dark:text-zinc-400 mt-0.5">
+              <span
+                className={`inline-block text-[10px] font-mono font-semibold mt-1 px-1.5 py-0.5 rounded ${
+                  isSelected
+                    ? 'bg-white/20 text-white'
+                    : 'bg-black/[0.06] text-[#575860] dark:bg-white/[0.08] dark:text-[#9898A2]'
+                }`}
+              >
                 {meta.badge}
               </span>
             </button>

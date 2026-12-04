@@ -70,10 +70,13 @@ const OUTLINE_RING_GEOMETRY = (() => {
 
 const CENTER_DOT_GEOMETRY = new THREE.CircleGeometry(0.08, 16);
 
-const CUBIE_BODY_MATERIAL = new THREE.MeshStandardMaterial({
-  color: '#0f172a',
-  roughness: 0.45,
-  metalness: 0.12,
+const CUBIE_BODY_MATERIAL = new THREE.MeshPhysicalMaterial({
+  color: '#0a0f18',
+  roughness: 0.3,
+  metalness: 0.16,
+  clearcoat: 0.42,
+  clearcoatRoughness: 0.28,
+  envMapIntensity: 0.9,
 });
 
 const FACE_TRANSFORMS: Record<
@@ -237,10 +240,13 @@ const StickerMesh: React.FC<StickerMeshProps> = ({
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <meshStandardMaterial
+        <meshPhysicalMaterial
           color={stickerHex}
-          roughness={isDimmed ? 0.78 : color === 'X' ? 0.68 : 0.25}
-          metalness={isDimmed ? 0.05 : 0.06}
+          roughness={isDimmed ? 0.8 : color === 'X' ? 0.65 : 0.14}
+          metalness={isDimmed ? 0.04 : 0.05}
+          clearcoat={isDimmed || color === 'X' ? 0 : 0.85}
+          clearcoatRoughness={0.14}
+          envMapIntensity={isDimmed ? 0.25 : 0.95}
           emissive={
             isColoredError
               ? '#be123c'

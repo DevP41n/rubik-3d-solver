@@ -12,7 +12,6 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
 
 const SolverComparisonModal = React.lazy(() =>
@@ -88,9 +87,9 @@ export const PlaybackBar: React.FC = () => {
                 type="button"
                 disabled={!validation.valid || isSolving}
                 onClick={() => void solveCurrentCube()}
-                className="btn-tactile inline-flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-lg text-sm font-bold bg-[#0066FF] hover:bg-[#1D74FF] disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 text-white cursor-pointer disabled:cursor-not-allowed"
+                className="btn-tactile btn-primary-studio inline-flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-semibold bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#2997FF] text-white disabled:bg-zinc-200 disabled:text-zinc-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-500 cursor-pointer disabled:cursor-not-allowed"
               >
-                <Sparkles className="w-4 h-4" />
+                <Play className="w-3.5 h-3.5 fill-current" />
                 {isSolving ? t.solving : t.findSolution}
               </button>
 

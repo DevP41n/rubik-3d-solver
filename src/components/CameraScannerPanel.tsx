@@ -31,7 +31,6 @@ import {
   RefreshCw,
   RotateCcw,
   Scan,
-  Sparkles,
   SwitchCamera,
   Upload,
   X,
@@ -1564,7 +1563,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                 disabled={!canCapture}
                 data-testid="camera-shutter-btn"
                 onClick={handleTakeShutterPhoto}
-                className="btn-tactile min-h-[48px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold bg-[#0066FF] hover:bg-[#1D74FF] disabled:opacity-45 text-white cursor-pointer"
+                className="btn-tactile btn-primary-studio min-h-[48px] col-span-2 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] dark:hover:bg-[#2997FF] text-white disabled:opacity-45 cursor-pointer"
               >
                 <Camera className="w-4 h-4" />
                 <span>{t.shutterBtn(activeFace)}</span>
@@ -1636,7 +1635,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                   onClick={handleReclassifyAllScanned}
                   className="btn-tactile inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-[#0066FF]/15 border border-[#0066FF]/50 text-[#0066FF] dark:text-blue-300 cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <RotateCcw className="w-3 h-3" />
                   {t.reclassifyBtn(calibratedCount)}
                 </button>
               )}
