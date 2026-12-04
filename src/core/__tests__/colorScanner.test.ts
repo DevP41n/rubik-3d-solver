@@ -4,6 +4,8 @@ import {
   RgbColor,
   applyWhiteBalance,
   classifyStickerRgb,
+  computeMajorityColors,
+  detectCubeGridInBuffer,
   rgbToHsv,
   rgbToLab,
   sample3x3GridFromBuffer,
@@ -122,5 +124,150 @@ describe('colorScanner', () => {
       flipHorizontal: true,
     });
     expect(flipped.colors).toEqual(['G', 'Y', 'W', 'O', 'R', 'B', 'B', 'G', 'W']);
+  });
+
+  it('auto-detects an off-center zoomed-out cube square inside a lit room backdrop', () => {
+    const W = 160;
+    const H = 160;
+    const buf = new Uint8ClampedArray(W * H * 4);
+    // Warm cream room wall backdrop
+    for (let i = 0; i < W * H; i++) {
+      buf[i * 4] = 212;
+      buf[i * 4 + 1] = 204;
+      buf[i * 4 + 2] = 192;
+      buf[i * 4 + 3] = 255;
+    }
+
+    // Draw a shifted & smaller 78x78 black-plastic cube face at x=60, y=54 (scale ~0.49, off-center)
+    const rx = 60;
+    const ry = 54;
+    const cubeSize = 78;
+    for (let y = ry; y < ry + cubeSize; y++) {
+      for (let x = rx; x < rx + cubeSize; x++) {
+        const idx = (y * W + x) * 4;
+        buf[idx] = 16;
+        buf[idx + 1] = 16;
+        buf[idx + 2] = 18;
+      }
+    }
+
+    const expected: SolidColor[] = ['R', 'Y', 'B', 'O', 'G', 'W', 'B', 'R', 'O'];
+    const palette: Record<SolidColor, RgbColor> = {
+      W: [244, 245, 248],
+      Y: [242, 210, 32],
+      G: [34, 178, 76],
+      B: [36, 98, 228],
+      R: [215, 34, 40],
+      O: [242, 120, 24],
+    };
+
+    const cs = cubeSize / 3;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const [r, g, b] = palette[expected[row * 3 + col]];
+        const x0 = Math.floor(rx + col * cs + 3);
+        const x1 = Math.floor(rx + (col + 1) * cs - 3);
+        const y0 = Math.floor(ry + row * cs + 3);
+        const y1 = Math.floor(ry + (row + 1) * cs - 3);
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const idx = (y * W + x) * 4;
+            buf[idx] = r;
+            buf[idx + 1] = g;
+            buf[idx + 2] = b;
+          }
+        }
+      }
+    }
+
+    const det = detectCubeGridInBuffer(buf, W, H, { expectedCenterColor: 'G' });
+    expect(det.found).toBe(true);
+    expect(det.confidence).toBeGreaterThan(0.55);
+    expect(Math.abs(det.rect.x - rx)).toBeLessThan(12);
+    expect(Math.abs(det.rect.y - ry)).toBeLessThan(12);
+    expect(det.sample.colors).toEqual(expected);
+  });
+
+  it('locks precisely onto off-center black-bezel cube without drifting onto light wall backdrop', () => {
+    const W = 240;
+    const H = 240;
+    const buf = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < W * H; i++) {
+      buf[i * 4] = 210;
+      buf[i * 4 + 1] = 202;
+      buf[i * 4 + 2] = 190;
+      buf[i * 4 + 3] = 255;
+    }
+
+    const rx = 83;
+    const ry = 77;
+    const sz = 120;
+    for (let y = ry; y < ry + sz; y++) {
+      for (let x = rx; x < rx + sz; x++) {
+        const idx = (y * W + x) * 4;
+        buf[idx] = 16;
+        buf[idx + 1] = 16;
+        buf[idx + 2] = 18;
+      }
+    }
+
+    const expected: SolidColor[] = ['W', 'B', 'R', 'Y', 'G', 'O', 'R', 'W', 'B'];
+    const palette: Record<SolidColor, RgbColor> = {
+      W: [244, 245, 248],
+      Y: [242, 210, 32],
+      G: [34, 178, 76],
+      B: [36, 98, 228],
+      R: [215, 34, 40],
+      O: [242, 120, 24],
+    };
+
+    const cs = sz / 3;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const [r, g, b] = palette[expected[row * 3 + col]];
+        const x0 = Math.floor(rx + col * cs + 4);
+        const x1 = Math.floor(rx + (col + 1) * cs - 4);
+        const y0 = Math.floor(ry + row * cs + 4);
+        const y1 = Math.floor(ry + (row + 1) * cs - 4);
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const idx = (y * W + x) * 4;
+            buf[idx] = r;
+            buf[idx + 1] = g;
+            buf[idx + 2] = b;
+          }
+        }
+      }
+    }
+
+    const det = detectCubeGridInBuffer(buf, W, H, { expectedCenterColor: 'G', minConfidence: 0.45 });
+    expect(det.found).toBe(true);
+    expect(Math.abs(det.rect.x - rx)).toBeLessThan(12);
+    expect(Math.abs(det.rect.y - ry)).toBeLessThan(12);
+    expect(det.sample.colors).toEqual(expected);
+  });
+
+  it('rejects a blank wall with found=false and stabilizes rolling predictions', () => {
+    const W = 160;
+    const H = 160;
+    const wall = new Uint8ClampedArray(W * H * 4);
+    for (let i = 0; i < W * H; i++) {
+      wall[i * 4] = 185;
+      wall[i * 4 + 1] = 182;
+      wall[i * 4 + 2] = 176;
+      wall[i * 4 + 3] = 255;
+    }
+
+    const det = detectCubeGridInBuffer(wall, W, H, { expectedCenterColor: 'W' });
+    expect(det.found).toBe(false);
+
+    const smoothed = computeMajorityColors([
+      ['W', 'G', 'R', 'B', 'W', 'Y', 'O', 'W', 'G'],
+      ['W', 'G', 'R', 'B', 'W', 'Y', 'O', 'W', 'G'],
+      ['Y', 'G', 'O', 'B', 'W', 'Y', 'O', 'W', 'G'], // single noisy frame
+      ['W', 'G', 'R', 'B', 'W', 'Y', 'O', 'W', 'G'],
+      ['W', 'G', 'R', 'B', 'W', 'Y', 'O', 'W', 'G'],
+    ]);
+    expect(smoothed).toEqual(['W', 'G', 'R', 'B', 'W', 'Y', 'O', 'W', 'G']);
   });
 });

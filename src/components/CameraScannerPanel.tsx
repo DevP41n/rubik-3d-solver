@@ -14,7 +14,8 @@ import {
   RgbColor,
   ScannerCalibration,
   classifyStickerRgb,
-  sample3x3GridFromBuffer,
+  computeMajorityColors,
+  detectCubeGridInBuffer,
 } from '../core/colorScanner';
 import { UI_TEXT } from '../i18n/translations';
 import { useCubeStore } from '../store/useCubeStore';
@@ -30,6 +31,7 @@ import {
   Sparkles,
   SwitchCamera,
   Upload,
+  Zap,
 } from 'lucide-react';
 
 const SCAN_FACE_ORDER: readonly FaceName[] = ['U', 'F', 'R', 'B', 'L', 'D'];
@@ -46,8 +48,13 @@ export const FACE_NEIGHBORS: Record<
   D: { top: 'F', bottom: 'B', left: 'L', right: 'R' },
 };
 
-const ROI_FRACTION = 0.72;
-const CANVAS_SIZE = 240;
+const ROI_FRACTION = 0.68;
+const LIVE_CANVAS_SIZE = 160;
+const PHOTO_CANVAS_SIZE = 240;
+const TICK_INTERVAL_MS = 45;
+const STABILITY_FRAMES_REQUIRED = 6;
+const TURN_COOLDOWN_MS = 1050;
+const DEFAULT_TRACKED_BOX = { left: 16, top: 16, size: 68 };
 
 type CameraStatus =
   | 'idle'
@@ -95,11 +102,16 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
   const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
   const [flipHorizontal, setFlipHorizontal] = useState(false);
+  const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(true);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [restartToken, setRestartToken] = useState(0);
 
   const [liveColors, setLiveColors] = useState<SolidColor[] | null>(null);
   const [liveRgbs, setLiveRgbs] = useState<RgbColor[] | null>(null);
+  const [cubeLocked, setCubeLocked] = useState(false);
+  const [stabilityPct, setStabilityPct] = useState(0);
+  const [trackedBoxPct, setTrackedBoxPct] = useState(DEFAULT_TRACKED_BOX);
+  const [captureFlashFace, setCaptureFlashFace] = useState<FaceName | null>(null);
   const [scannedFaces, setScannedFaces] = useState<Partial<Record<FaceName, RgbColor[]>>>({});
   const [calibration, setCalibration] = useState<ScannerCalibration>({});
   const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState<string | null>(null);
@@ -119,6 +131,40 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
 
   const flipRef = useRef<boolean>(flipHorizontal);
   flipRef.current = flipHorizontal;
+
+  const autoCaptureRef = useRef<boolean>(autoCaptureEnabled);
+  autoCaptureRef.current = autoCaptureEnabled;
+
+  const scannedFacesRef = useRef(scannedFaces);
+  scannedFacesRef.current = scannedFaces;
+
+  const activeFaceRef = useRef<FaceName>(activeFace);
+  activeFaceRef.current = activeFace;
+
+  const lockCentersRef = useRef<boolean>(lockCenters);
+  lockCentersRef.current = lockCenters;
+
+  const onSelectFaceRef = useRef(onSelectFace);
+  onSelectFaceRef.current = onSelectFace;
+
+  const applyScannedFaceRef = useRef(applyScannedFace);
+  applyScannedFaceRef.current = applyScannedFace;
+
+  const frameHistoryRef = useRef<SolidColor[][]>([]);
+  const prevSmoothedRef = useRef<SolidColor[] | null>(null);
+  const stableTicksRef = useRef<number>(0);
+  const trackedBoxRef = useRef(DEFAULT_TRACKED_BOX);
+  const cooldownUntilRef = useRef<number>(0);
+  const lastCapturedRgbsRef = useRef<RgbColor[] | null>(null);
+  const movedSinceCaptureRef = useRef<boolean>(true);
+  const flashTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    frameHistoryRef.current = [];
+    prevSmoothedRef.current = null;
+    stableTicksRef.current = 0;
+    setStabilityPct(0);
+  }, [activeFace, flipHorizontal, facingMode, restartToken]);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -158,11 +204,12 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
     const acquireWithFallback = async (): Promise<MediaStream> => {
       const primaryConstraints: MediaStreamConstraints = {
         video: selectedDeviceId
-          ? { deviceId: { exact: selectedDeviceId } }
+          ? { deviceId: { exact: selectedDeviceId }, frameRate: { ideal: 30 } }
           : {
               facingMode: { ideal: facingMode },
-              width: { ideal: 1280 },
+              width: { ideal: 960 },
               height: { ideal: 720 },
+              frameRate: { ideal: 30 },
             },
         audio: false,
       };
@@ -267,52 +314,6 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
     };
   }, [cameraEnabled, facingMode, selectedDeviceId, restartToken, stopStream]);
 
-  // Sample square center frame into 3x3 predictions ~8x/sec while camera feed is active.
-  useEffect(() => {
-    if (cameraStatus !== 'active') return;
-
-    let rafId = 0;
-    let lastTick = 0;
-
-    if (!workCanvasRef.current) {
-      const c = document.createElement('canvas');
-      c.width = CANVAS_SIZE;
-      c.height = CANVAS_SIZE;
-      workCanvasRef.current = c;
-    }
-
-    const tick = (now: number) => {
-      if (now - lastTick >= 120) {
-        lastTick = now;
-        const video = videoRef.current;
-        const canvas = workCanvasRef.current;
-        if (video && canvas && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (ctx) {
-            const vw = video.videoWidth;
-            const vh = video.videoHeight;
-            const side = Math.min(vw, vh);
-            const sx = (vw - side) / 2;
-            const sy = (vh - side) / 2;
-            ctx.drawImage(video, sx, sy, side, side, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-            const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-            const result = sample3x3GridFromBuffer(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
-              roiFraction: ROI_FRACTION,
-              flipHorizontal: flipRef.current,
-              calibration: calibrationRef.current,
-            });
-            setLiveColors(result.colors);
-            setLiveRgbs(result.rawRgbs);
-          }
-        }
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [cameraStatus]);
-
   const expectedCenterColor = DEFAULT_FACE_COLOR[activeFace];
   const centerRaw = cubeState[CENTER_INDICES[activeFace]];
   const centerColor: SolidColor =
@@ -322,10 +323,229 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
   const nextFace =
     SCAN_FACE_ORDER[(SCAN_FACE_ORDER.indexOf(activeFace) + 1) % SCAN_FACE_ORDER.length];
 
+  const triggerCaptureFlash = useCallback((face: FaceName) => {
+    setCaptureFlashFace(face);
+    if (flashTimerRef.current !== null) {
+      window.clearTimeout(flashTimerRef.current);
+    }
+    flashTimerRef.current = window.setTimeout(() => {
+      setCaptureFlashFace(null);
+      flashTimerRef.current = null;
+    }, 1150);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, []);
+
+  const commitScannedFace = useCallback(
+    (targetFace: FaceName, sampledRgbs: RgbColor[], advanceAfter: boolean) => {
+      const targetDefaultCenter = DEFAULT_FACE_COLOR[targetFace];
+      const nextCal: ScannerCalibration = {
+        references: {
+          ...calibrationRef.current.references,
+          [targetDefaultCenter]: sampledRgbs[4],
+        },
+        whitePoint:
+          targetDefaultCenter === 'W' ? sampledRgbs[4] : calibrationRef.current.whitePoint,
+      };
+      calibrationRef.current = nextCal;
+      setCalibration(nextCal);
+
+      const classified = sampledRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
+      if (lockCentersRef.current) {
+        classified[4] = targetDefaultCenter;
+      }
+
+      const nextScanned = { ...scannedFacesRef.current, [targetFace]: sampledRgbs };
+      scannedFacesRef.current = nextScanned;
+      setScannedFaces(nextScanned);
+      applyScannedFaceRef.current(targetFace, classified);
+
+      lastCapturedRgbsRef.current = sampledRgbs;
+      movedSinceCaptureRef.current = false;
+      cooldownUntilRef.current = Date.now() + TURN_COOLDOWN_MS;
+      frameHistoryRef.current = [];
+      prevSmoothedRef.current = null;
+      stableTicksRef.current = 0;
+      setStabilityPct(0);
+      triggerCaptureFlash(targetFace);
+
+      if (advanceAfter) {
+        const nextUnscanned =
+          SCAN_FACE_ORDER.find((f) => f !== targetFace && !nextScanned[f]) ??
+          SCAN_FACE_ORDER[(SCAN_FACE_ORDER.indexOf(targetFace) + 1) % SCAN_FACE_ORDER.length];
+        onSelectFaceRef.current(nextUnscanned);
+      }
+
+      return classified;
+    },
+    [triggerCaptureFlash],
+  );
+
+  // Fast ~24fps square cube contour tracker + rolling 5-frame anti-jitter stabilizer + auto-capture.
+  useEffect(() => {
+    if (cameraStatus !== 'active') {
+      if (!uploadedUrlRef.current) {
+        setCubeLocked(false);
+      }
+      setStabilityPct(0);
+      return;
+    }
+
+    let rafId = 0;
+    let lastTick = 0;
+
+    if (!workCanvasRef.current) {
+      workCanvasRef.current = document.createElement('canvas');
+    }
+    workCanvasRef.current.width = LIVE_CANVAS_SIZE;
+    workCanvasRef.current.height = LIVE_CANVAS_SIZE;
+
+    const tick = (now: number) => {
+      if (now - lastTick >= TICK_INTERVAL_MS) {
+        lastTick = now;
+        const video = videoRef.current;
+        const canvas = workCanvasRef.current;
+        if (video && canvas && video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+          if (canvas.width !== LIVE_CANVAS_SIZE) {
+            canvas.width = LIVE_CANVAS_SIZE;
+            canvas.height = LIVE_CANVAS_SIZE;
+          }
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx) {
+            const vw = video.videoWidth;
+            const vh = video.videoHeight;
+            const side = Math.min(vw, vh);
+            const sx = (vw - side) / 2;
+            const sy = (vh - side) / 2;
+            ctx.drawImage(video, sx, sy, side, side, 0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
+            const imageData = ctx.getImageData(0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
+
+            const curFace = activeFaceRef.current;
+            const det = detectCubeGridInBuffer(
+              imageData.data,
+              LIVE_CANVAS_SIZE,
+              LIVE_CANVAS_SIZE,
+              {
+                roiFraction: ROI_FRACTION,
+                flipHorizontal: flipRef.current,
+                calibration: calibrationRef.current,
+                expectedCenterColor: lockCentersRef.current
+                  ? DEFAULT_FACE_COLOR[curFace]
+                  : undefined,
+                minConfidence: 0.48,
+              },
+            );
+
+            // Smooth the visual overlay reticle with EMA + deadband so hand tremor stays calm
+            const rawLeft = flipRef.current
+              ? (1 - (det.rect.x + det.rect.size) / LIVE_CANVAS_SIZE) * 100
+              : (det.rect.x / LIVE_CANVAS_SIZE) * 100;
+            const rawTop = (det.rect.y / LIVE_CANVAS_SIZE) * 100;
+            const rawSize = (det.rect.size / LIVE_CANVAS_SIZE) * 100;
+
+            const prevBox = trackedBoxRef.current;
+            const targetBox = det.found
+              ? { left: rawLeft, top: rawTop, size: rawSize }
+              : DEFAULT_TRACKED_BOX;
+            const alpha = det.found ? 0.38 : 0.2;
+            const nextBox = {
+              left: prevBox.left + (targetBox.left - prevBox.left) * alpha,
+              top: prevBox.top + (targetBox.top - prevBox.top) * alpha,
+              size: prevBox.size + (targetBox.size - prevBox.size) * alpha,
+            };
+            trackedBoxRef.current = nextBox;
+            setTrackedBoxPct(nextBox);
+            setCubeLocked(det.found);
+
+            // Push into rolling 5-frame temporal median/mode filter
+            const history = frameHistoryRef.current;
+            history.push(det.sample.colors);
+            if (history.length > 5) history.shift();
+
+            const smoothedColors = computeMajorityColors(history);
+            setLiveColors(smoothedColors);
+            setLiveRgbs(det.sample.rawRgbs);
+
+            // Track inter-face motion so we don't accidentally double-capture the old unrotated face
+            if (lastCapturedRgbsRef.current && !movedSinceCaptureRef.current) {
+              let rgbDiff = 0;
+              for (let i = 0; i < 9; i++) {
+                const a = det.sample.rawRgbs[i];
+                const b = lastCapturedRgbsRef.current[i];
+                rgbDiff += (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])) / 3;
+              }
+              if (rgbDiff / 9 >= 14) {
+                movedSinceCaptureRef.current = true;
+              }
+            }
+
+            // Compute stability for auto-capture
+            const nowMs = Date.now();
+            const canAuto =
+              autoCaptureRef.current &&
+              !scannedFacesRef.current[curFace] &&
+              nowMs >= cooldownUntilRef.current &&
+              (movedSinceCaptureRef.current || nowMs >= cooldownUntilRef.current + 900);
+
+            if (det.found) {
+              const prevSmoothed = prevSmoothedRef.current;
+              let sameCount = 0;
+              if (prevSmoothed) {
+                for (let i = 0; i < 9; i++) {
+                  if (prevSmoothed[i] === smoothedColors[i]) sameCount++;
+                }
+              }
+              prevSmoothedRef.current = smoothedColors;
+
+              if (prevSmoothed && sameCount >= 8) {
+                stableTicksRef.current = Math.min(
+                  STABILITY_FRAMES_REQUIRED,
+                  stableTicksRef.current + 1,
+                );
+              } else {
+                stableTicksRef.current = Math.max(0, stableTicksRef.current - 1);
+              }
+            } else {
+              stableTicksRef.current = 0;
+              prevSmoothedRef.current = null;
+            }
+
+            const pct = Math.min(
+              100,
+              Math.round((stableTicksRef.current / STABILITY_FRAMES_REQUIRED) * 100),
+            );
+            setStabilityPct(pct);
+
+            if (canAuto && stableTicksRef.current >= STABILITY_FRAMES_REQUIRED) {
+              commitScannedFace(curFace, det.sample.rawRgbs, true);
+            }
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [cameraStatus, commitScannedFace]);
+
   const captureFromCurrentFrame = useCallback(
     (advanceAfter: boolean) => {
       let sampledRgbs = liveRgbs;
-      if (!sampledRgbs && workCanvasRef.current && videoRef.current?.readyState && videoRef.current.readyState >= 2) {
+      if (
+        !sampledRgbs &&
+        workCanvasRef.current &&
+        videoRef.current?.readyState &&
+        videoRef.current.readyState >= 2
+      ) {
+        workCanvasRef.current.width = LIVE_CANVAS_SIZE;
+        workCanvasRef.current.height = LIVE_CANVAS_SIZE;
         const ctx = workCanvasRef.current.getContext('2d', { willReadFrequently: true });
         const video = videoRef.current;
         if (ctx) {
@@ -334,51 +554,25 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
           const side = Math.min(vw, vh);
           const sx = (vw - side) / 2;
           const sy = (vh - side) / 2;
-          ctx.drawImage(video, sx, sy, side, side, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-          const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-          sampledRgbs = sample3x3GridFromBuffer(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
-            roiFraction: ROI_FRACTION,
-            flipHorizontal: flipRef.current,
-            calibration: calibrationRef.current,
-          }).rawRgbs;
+          ctx.drawImage(video, sx, sy, side, side, 0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
+          const imageData = ctx.getImageData(0, 0, LIVE_CANVAS_SIZE, LIVE_CANVAS_SIZE);
+          sampledRgbs = detectCubeGridInBuffer(
+            imageData.data,
+            LIVE_CANVAS_SIZE,
+            LIVE_CANVAS_SIZE,
+            {
+              roiFraction: ROI_FRACTION,
+              flipHorizontal: flipRef.current,
+              calibration: calibrationRef.current,
+              expectedCenterColor: lockCenters ? DEFAULT_FACE_COLOR[activeFace] : undefined,
+            },
+          ).sample.rawRgbs;
         }
       }
       if (!sampledRgbs || sampledRgbs.length !== 9) return;
-
-      // Auto-learn this face's physical center RGB under room lighting.
-      const centerRgb = sampledRgbs[4];
-      const nextCal: ScannerCalibration = {
-        references: {
-          ...calibrationRef.current.references,
-          [centerColor]: centerRgb,
-        },
-        whitePoint:
-          centerColor === 'W' ? centerRgb : calibrationRef.current.whitePoint,
-      };
-      setCalibration(nextCal);
-
-      const classified = sampledRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
-      if (lockCenters) {
-        classified[4] = expectedCenterColor;
-      }
-
-      setScannedFaces((prev) => ({ ...prev, [activeFace]: sampledRgbs! }));
-      applyScannedFace(activeFace, classified);
-
-      if (advanceAfter) {
-        onSelectFace(nextFace);
-      }
+      commitScannedFace(activeFace, sampledRgbs, advanceAfter);
     },
-    [
-      activeFace,
-      applyScannedFace,
-      centerColor,
-      expectedCenterColor,
-      liveRgbs,
-      lockCenters,
-      nextFace,
-      onSelectFace,
-    ],
+    [activeFace, commitScannedFace, liveRgbs, lockCenters],
   );
 
   const handleCalibrateCenterOnly = () => {
@@ -402,12 +596,11 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
     const img = new Image();
     img.onload = () => {
       if (!workCanvasRef.current) {
-        const c = document.createElement('canvas');
-        c.width = CANVAS_SIZE;
-        c.height = CANVAS_SIZE;
-        workCanvasRef.current = c;
+        workCanvasRef.current = document.createElement('canvas');
       }
       const canvas = workCanvasRef.current;
+      canvas.width = PHOTO_CANVAS_SIZE;
+      canvas.height = PHOTO_CANVAS_SIZE;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       if (!ctx) {
         URL.revokeObjectURL(url);
@@ -417,34 +610,32 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
       const side = Math.min(img.naturalWidth, img.naturalHeight);
       const sx = (img.naturalWidth - side) / 2;
       const sy = (img.naturalHeight - side) / 2;
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-      const imageData = ctx.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, PHOTO_CANVAS_SIZE, PHOTO_CANVAS_SIZE);
+      const imageData = ctx.getImageData(0, 0, PHOTO_CANVAS_SIZE, PHOTO_CANVAS_SIZE);
 
-      const result = sample3x3GridFromBuffer(imageData.data, CANVAS_SIZE, CANVAS_SIZE, {
-        roiFraction: ROI_FRACTION,
-        flipHorizontal: false,
-        calibration: calibrationRef.current,
-      });
-
-      const centerRgb = result.rawRgbs[4];
-      const nextCal: ScannerCalibration = {
-        references: {
-          ...calibrationRef.current.references,
-          [centerColor]: centerRgb,
+      const det = detectCubeGridInBuffer(
+        imageData.data,
+        PHOTO_CANVAS_SIZE,
+        PHOTO_CANVAS_SIZE,
+        {
+          roiFraction: 0.72,
+          flipHorizontal: false,
+          calibration: calibrationRef.current,
+          expectedCenterColor: lockCenters ? DEFAULT_FACE_COLOR[activeFace] : undefined,
+          minConfidence: 0.45,
         },
-        whitePoint: centerColor === 'W' ? centerRgb : calibrationRef.current.whitePoint,
-      };
-      setCalibration(nextCal);
+      );
 
-      const classified = result.rawRgbs.map((rgb) => classifyStickerRgb(rgb, nextCal));
-      if (lockCenters) {
-        classified[4] = expectedCenterColor;
-      }
+      setTrackedBoxPct({
+        left: (det.rect.x / PHOTO_CANVAS_SIZE) * 100,
+        top: (det.rect.y / PHOTO_CANVAS_SIZE) * 100,
+        size: (det.rect.size / PHOTO_CANVAS_SIZE) * 100,
+      });
+      setCubeLocked(det.found);
 
+      const classified = commitScannedFace(activeFace, det.sample.rawRgbs, false);
       setLiveColors(classified);
-      setLiveRgbs(result.rawRgbs);
-      setScannedFaces((prev) => ({ ...prev, [activeFace]: result.rawRgbs }));
-      applyScannedFace(activeFace, classified);
+      setLiveRgbs(det.sample.rawRgbs);
 
       setCameraEnabled(false);
       setUploadedPreviewUrl((prev) => {
@@ -590,6 +781,20 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
               <FlipHorizontal2 className="w-3.5 h-3.5" />
               {t.mirrorBtn}
             </button>
+
+            <button
+              type="button"
+              data-testid="camera-autoscan-toggle"
+              onClick={() => setAutoCaptureEnabled((a) => !a)}
+              className={`btn-tactile inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                autoCaptureEnabled
+                  ? 'bg-[#0066FF] border-[#0066FF] text-white'
+                  : 'bg-white hover:bg-zinc-100 border-zinc-200 text-zinc-700 dark:bg-[#14171D] dark:hover:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-200'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5" />
+              {t.autoScanToggle}
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -665,33 +870,83 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
                 />
               )}
 
-              {/* 3x3 Live Targeting Reticle */}
+              {/* Dynamic Auto-Tracking 3x3 Reticle */}
               {(cameraStatus === 'active' || uploadedPreviewUrl) && (
-                <div className="pointer-events-none absolute inset-[14%] rounded-lg border-2 border-[#0066FF] shadow-[0_0_0_9999px_rgba(9,10,12,0.48)] grid grid-cols-3 grid-rows-3 gap-0.5 p-0.5">
-                  {Array.from({ length: 9 }, (_, idx) => {
-                    const predicted = liveColors?.[idx];
-                    const predictedHex = predicted ? COLOR_META[predicted].hex : undefined;
-                    return (
+                <>
+                  <div
+                    data-testid="camera-tracking-reticle"
+                    style={{
+                      left: `${trackedBoxPct.left}%`,
+                      top: `${trackedBoxPct.top}%`,
+                      width: `${trackedBoxPct.size}%`,
+                      height: `${trackedBoxPct.size}%`,
+                    }}
+                    className={`pointer-events-none absolute rounded-lg border-2 shadow-[0_0_0_9999px_rgba(9,10,12,0.48)] grid grid-cols-3 grid-rows-3 gap-0.5 p-0.5 transition-[left,top,width,height,border-color] duration-100 ease-out ${
+                      captureFlashFace
+                        ? 'border-emerald-400'
+                        : cubeLocked
+                        ? 'border-[#0066FF]'
+                        : 'border-white/55 border-dashed'
+                    }`}
+                  >
+                    {Array.from({ length: 9 }, (_, idx) => {
+                      const predicted = liveColors?.[idx];
+                      const predictedHex = predicted ? COLOR_META[predicted].hex : undefined;
+                      return (
+                        <div
+                          key={idx}
+                          className="relative rounded border border-white/40 flex items-end justify-end p-1"
+                        >
+                          {idx === 4 && (
+                            <span
+                              className="absolute top-1 left-1 w-2.5 h-2.5 rounded-full border border-white/80"
+                              style={{ backgroundColor: centerMeta.hex }}
+                            />
+                          )}
+                          {predictedHex && (
+                            <span
+                              className="w-3.5 h-3.5 rounded-sm border border-black/50 shadow-sm"
+                              style={{ backgroundColor: predictedHex }}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Live Tracking / Auto-Capture Status Pill */}
+                  {(cameraStatus === 'active' || captureFlashFace) && (
+                    <div className="pointer-events-none absolute bottom-2 inset-x-2 flex justify-center">
                       <div
-                        key={idx}
-                        className="relative rounded border border-white/45 flex items-end justify-end p-1"
+                        className={`max-w-full px-2.5 py-1 rounded-md backdrop-blur-md border text-[10px] font-semibold tracking-tight truncate ${
+                          captureFlashFace
+                            ? 'bg-emerald-950/90 border-emerald-400/70 text-emerald-200'
+                            : cubeLocked
+                            ? 'bg-zinc-950/85 border-[#0066FF]/70 text-zinc-100'
+                            : 'bg-zinc-950/75 border-zinc-700 text-zinc-300'
+                        }`}
                       >
-                        {idx === 4 && (
-                          <span
-                            className="absolute top-1 left-1 w-2.5 h-2.5 rounded-full border border-white/80"
-                            style={{ backgroundColor: centerMeta.hex }}
-                          />
-                        )}
-                        {predictedHex && (
-                          <span
-                            className="w-3.5 h-3.5 rounded-sm border border-black/50 shadow-sm"
-                            style={{ backgroundColor: predictedHex }}
-                          />
+                        <div>
+                          {captureFlashFace
+                            ? t.statusCapturedFlash(captureFlashFace)
+                            : cubeLocked
+                            ? autoCaptureEnabled
+                              ? t.statusLockedHold(stabilityPct)
+                              : t.statusLockedReady
+                            : t.statusSearching}
+                        </div>
+                        {cubeLocked && autoCaptureEnabled && !captureFlashFace && (
+                          <div className="mt-1 h-0.5 w-full rounded-full bg-zinc-700 overflow-hidden">
+                            <div
+                              className="h-full bg-[#0066FF] transition-all duration-75"
+                              style={{ width: `${stabilityPct}%` }}
+                            />
+                          </div>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Camera Status Overlays */}
