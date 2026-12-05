@@ -921,7 +921,11 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
       if (!anim) return;
 
       const nextCube = applyMove(s.cubeState, anim.move);
-      const nextValidation = recomputeValidation(nextCube);
+      // Rigid face turns preserve validity of an already-valid cube during playback
+      const nextValidation =
+        s.validation.valid && (anim.kind === 'playback-forward' || anim.kind === 'playback-backward')
+          ? s.validation
+          : recomputeValidation(nextCube);
 
       if (anim.kind === 'playback-forward') {
         const nextIdx = s.playbackIndex + 1;

@@ -6,13 +6,16 @@ import { getLearningFocusMask } from '../core/learningLessons';
 import { useCubeStore } from '../store/useCubeStore';
 import { Cubie } from './Cubie';
 
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function computeTurnEase(t: number, continuous: boolean): number {
+  const sine = 0.5 - 0.5 * Math.cos(Math.PI * t);
+  // Keep non-zero velocity across move boundaries during playback and avoid dead-zone hang at slow speeds (e.g. x0.1)
+  return continuous ? 0.72 * t + 0.28 * sine : 0.45 * t + 0.55 * sine;
 }
 
 export const PivotController: React.FC = () => {
   const cubeState = useCubeStore((s) => s.cubeState);
   const mode = useCubeStore((s) => s.mode);
+  const isPlaying = useCubeStore((s) => s.isPlaying);
   const activeAnimation = useCubeStore((s) => s.activeAnimation);
   const playbackSpeed = useCubeStore((s) => s.playbackSpeed);
   const selectedStickerIndex = useCubeStore((s) => s.selectedStickerIndex);
@@ -27,8 +30,11 @@ export const PivotController: React.FC = () => {
   const setIsSwipingCube = useCubeStore((s) => s.setIsSwipingCube);
   const completeActiveAnimation = useCubeStore((s) => s.completeActiveAnimation);
 
-  const pivotRef = useRef<THREE.Group>(null);
+  const wrapperRefs = useRef<(THREE.Group | null)[]>([]);
   const animElapsedRef = useRef(0);
+  const carryRef = useRef(0);
+  const prevDurationRef = useRef<number | null>(null);
+  const prevAnimIdRef = useRef<number | null>(null);
   const finishedAnimIdRef = useRef<number | null>(null);
 
   const isPaintMode = mode === 'paint';
@@ -58,73 +64,106 @@ export const PivotController: React.FC = () => {
       modifier === '2' ? -sign * Math.PI : modifier === "'" ? sign * (Math.PI / 2) : -sign * (Math.PI / 2);
 
     const baseDurationSec = (modifier === '2' ? 0.36 : 0.27) / playbackSpeed;
+    const [nx, ny, nz] = normal;
+    const movingIndices: number[] = [];
+    for (let i = 0; i < CUBIES.length; i++) {
+      const p = CUBIES[i].pos;
+      if (p[0] * nx + p[1] * ny + p[2] * nz === 1) {
+        movingIndices.push(i);
+      }
+    }
 
     return {
       id: activeAnimation.id,
-      normal,
       axis,
       targetAngle: baseAngle,
       durationSec: baseDurationSec,
+      movingIndices,
+      continuous: isPlaying && activeAnimation.kind === 'playback-forward',
     };
-  }, [activeAnimation, playbackSpeed]);
+  }, [activeAnimation, playbackSpeed, isPlaying]);
 
-  // Reset pivot transform synchronously when React commits the new cubeState / next animation
+  // Reset rotations cleanly in-place without unmounting/remounting any Cubie nodes
   useLayoutEffect(() => {
-    if (pivotRef.current) {
-      pivotRef.current.rotation.set(0, 0, 0);
+    const wrappers = wrapperRefs.current;
+    for (let i = 0; i < CUBIES.length; i++) {
+      const grp = wrappers[i];
+      if (grp) grp.rotation.set(0, 0, 0);
     }
-    animElapsedRef.current = 0;
-  }, [cubeState, animConfig?.id]);
+
+    if (!animConfig) {
+      animElapsedRef.current = 0;
+      carryRef.current = 0;
+      prevDurationRef.current = null;
+      prevAnimIdRef.current = null;
+      return;
+    }
+
+    if (prevAnimIdRef.current === animConfig.id && prevDurationRef.current) {
+      // Mid-turn speed toggle: keep exact visual progress ratio seamlessly
+      const ratio = Math.min(1, animElapsedRef.current / prevDurationRef.current);
+      animElapsedRef.current = ratio * animConfig.durationSec;
+    } else {
+      animElapsedRef.current = carryRef.current;
+      carryRef.current = 0;
+    }
+
+    prevAnimIdRef.current = animConfig.id;
+    prevDurationRef.current = animConfig.durationSec;
+
+    if (animElapsedRef.current > 0) {
+      const progress = Math.min(animElapsedRef.current / animConfig.durationSec, 1);
+      const angle = animConfig.targetAngle * computeTurnEase(progress, animConfig.continuous);
+      for (const idx of animConfig.movingIndices) {
+        const grp = wrappers[idx];
+        if (grp) {
+          grp.rotation[animConfig.axis] = angle;
+        }
+      }
+    }
+  }, [cubeState, animConfig]);
 
   useFrame((_, delta) => {
-    if (!animConfig || !pivotRef.current) return;
+    if (!animConfig) return;
     if (finishedAnimIdRef.current === animConfig.id) return;
 
     animElapsedRef.current += Math.min(delta, 0.05);
     const rawProgress = Math.min(animElapsedRef.current / animConfig.durationSec, 1);
-    const eased = easeInOutCubic(rawProgress);
+    const eased = computeTurnEase(rawProgress, animConfig.continuous);
     const angle = animConfig.targetAngle * eased;
 
-    pivotRef.current.rotation.set(
-      animConfig.axis === 'x' ? angle : 0,
-      animConfig.axis === 'y' ? angle : 0,
-      animConfig.axis === 'z' ? angle : 0,
-    );
+    const wrappers = wrapperRefs.current;
+    for (const idx of animConfig.movingIndices) {
+      const grp = wrappers[idx];
+      if (grp) {
+        grp.rotation[animConfig.axis] = angle;
+      }
+    }
 
     if (rawProgress >= 1) {
       finishedAnimIdRef.current = animConfig.id;
-      pivotRef.current.rotation.set(
-        animConfig.axis === 'x' ? animConfig.targetAngle : 0,
-        animConfig.axis === 'y' ? animConfig.targetAngle : 0,
-        animConfig.axis === 'z' ? animConfig.targetAngle : 0,
-      );
+      if (animConfig.continuous) {
+        const overshoot = animElapsedRef.current - animConfig.durationSec;
+        carryRef.current = Math.min(Math.max(0, overshoot), animConfig.durationSec * 0.25);
+      } else {
+        carryRef.current = 0;
+      }
       completeActiveAnimation();
     }
   });
-
-  const { movingCubies, staticCubies } = useMemo(() => {
-    if (!animConfig) {
-      return { movingCubies: [], staticCubies: CUBIES };
-    }
-    const [nx, ny, nz] = animConfig.normal;
-    const moving: typeof CUBIES[number][] = [];
-    const stat: typeof CUBIES[number][] = [];
-    for (const c of CUBIES) {
-      const d = c.pos[0] * nx + c.pos[1] * ny + c.pos[2] * nz;
-      if (d === 1) moving.push(c);
-      else stat.push(c);
-    }
-    return { movingCubies: moving, staticCubies: stat };
-  }, [animConfig]);
 
   const swipeEnabled = swipeToTurnEnabled && !isPaintMode && !animConfig;
 
   return (
     <group>
-      <group>
-        {staticCubies.map((cubie) => (
+      {CUBIES.map((cubie, idx) => (
+        <group
+          key={cubie.id}
+          ref={(el) => {
+            wrapperRefs.current[idx] = el;
+          }}
+        >
           <Cubie
-            key={cubie.id}
             descriptor={cubie}
             cubeState={cubeState}
             isPaintMode={isPaintMode}
@@ -137,27 +176,8 @@ export const PivotController: React.FC = () => {
             onSwipeMove={enqueueManualMove}
             onSwipeStateChange={setIsSwipingCube}
           />
-        ))}
-      </group>
-
-      <group ref={pivotRef}>
-        {movingCubies.map((cubie) => (
-          <Cubie
-            key={cubie.id}
-            descriptor={cubie}
-            cubeState={cubeState}
-            isPaintMode={isPaintMode}
-            swipeEnabled={swipeEnabled}
-            focusMask={focusMask}
-            selectedStickerIndex={selectedStickerIndex}
-            errorIndices={errorIndices}
-            lockCenters={lockCenters}
-            onStickerTap={paintSticker}
-            onSwipeMove={enqueueManualMove}
-            onSwipeStateChange={setIsSwipingCube}
-          />
-        ))}
-      </group>
+        </group>
+      ))}
     </group>
   );
 };

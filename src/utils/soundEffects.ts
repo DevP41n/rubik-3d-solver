@@ -1,4 +1,19 @@
 let audioCtx: AudioContext | null = null;
+let cachedNoiseBuffer: AudioBuffer | null = null;
+
+function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (cachedNoiseBuffer && cachedNoiseBuffer.sampleRate === ctx.sampleRate) {
+    return cachedNoiseBuffer;
+  }
+  const bufferSize = Math.floor(ctx.sampleRate * 0.028);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+  }
+  cachedNoiseBuffer = buffer;
+  return buffer;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -37,16 +52,9 @@ function triggerSinglePlasticClick(ctx: AudioContext, startOffsetSec = 0): void 
   osc.start(now);
   osc.stop(now + 0.055);
 
-  // Subtle crisp plastic snap (bandpass filtered short noise)
-  const bufferSize = Math.floor(ctx.sampleRate * 0.028);
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
-  }
-
+  // Subtle crisp plastic snap (bandpass filtered cached short noise)
   const noise = ctx.createBufferSource();
-  noise.buffer = buffer;
+  noise.buffer = getNoiseBuffer(ctx);
 
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';

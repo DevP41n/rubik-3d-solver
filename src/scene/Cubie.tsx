@@ -132,7 +132,7 @@ interface StickerMeshProps {
   onSwipeStateChange: (active: boolean) => void;
 }
 
-const StickerMesh: React.FC<StickerMeshProps> = ({
+const StickerMesh: React.FC<StickerMeshProps> = React.memo(({
   face,
   cubiePos,
   faceletIndex,
@@ -312,7 +312,7 @@ const StickerMesh: React.FC<StickerMeshProps> = ({
       )}
     </group>
   );
-};
+});
 
 export interface CubieProps {
   descriptor: CubieDescriptor;
@@ -382,6 +382,27 @@ export const Cubie: React.FC<CubieProps> = React.memo(
         ))}
       </group>
     );
+  },
+  (prev, next) => {
+    if (
+      prev.descriptor !== next.descriptor ||
+      prev.isPaintMode !== next.isPaintMode ||
+      prev.swipeEnabled !== next.swipeEnabled ||
+      prev.selectedStickerIndex !== next.selectedStickerIndex ||
+      prev.errorIndices !== next.errorIndices ||
+      prev.focusMask !== next.focusMask ||
+      prev.lockCenters !== next.lockCenters
+    ) {
+      return false;
+    }
+    const faces = Object.values(prev.descriptor.faces) as number[];
+    for (let i = 0; i < faces.length; i++) {
+      const idx = faces[i];
+      if (prev.cubeState[idx] !== next.cubeState[idx]) {
+        return false;
+      }
+    }
+    return true;
   },
 );
 

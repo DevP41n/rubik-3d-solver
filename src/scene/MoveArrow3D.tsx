@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -54,6 +54,81 @@ function buildArcArrow(
   return { tube, outlineTube, conePos, coneQuat };
 }
 
+type ArrowKind = 'cw' | 'ccw' | 'double';
+
+interface ArrowPreset {
+  mainArrow: ArrowGeometrySet;
+  beltArrows: ArrowGeometrySet[];
+  colorHex: string;
+  outlineMat: THREE.MeshBasicMaterial;
+  tubeMat: THREE.MeshStandardMaterial;
+  coneMat: THREE.MeshStandardMaterial;
+  ringMat: THREE.MeshBasicMaterial;
+  lineMat: THREE.LineBasicMaterial;
+}
+
+const SHARED_FACE_RING = new THREE.RingGeometry(1.36, 1.44, 48);
+const SHARED_SLICE_BOX = new THREE.EdgesGeometry(new THREE.BoxGeometry(3.16, 3.16, 1.04));
+const SHARED_MAIN_CONE_OUTLINE = new THREE.ConeGeometry(0.25, 0.46, 18);
+const SHARED_MAIN_CONE = new THREE.ConeGeometry(0.21, 0.4, 18);
+const SHARED_BELT_CONE_OUTLINE = new THREE.ConeGeometry(0.21, 0.38, 16);
+const SHARED_BELT_CONE = new THREE.ConeGeometry(0.175, 0.33, 16);
+const SHARED_BLACK_OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: '#020617', side: THREE.BackSide });
+
+function createPreset(kind: ArrowKind): ArrowPreset {
+  const isCCW = kind === 'ccw';
+  const isDouble = kind === 'double';
+  const colorHex = isDouble ? '#10b981' : isCCW ? '#f59e0b' : '#0ea5e9';
+
+  const mainStart = isCCW ? -Math.PI * 0.28 : Math.PI * 0.78;
+  const mainSweep = isDouble ? -Math.PI * 1.45 : isCCW ? Math.PI * 1.08 : -Math.PI * 1.08;
+  const mainArrow = buildArcArrow(0.86, mainStart, mainSweep, 0.082, 0.85, 36);
+
+  const beltSpan = isDouble ? 0.44 : 0.34;
+  const edgeAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
+  const beltArrows = edgeAngles.map((centerAngle) => {
+    const start = isCCW ? centerAngle - beltSpan : centerAngle + beltSpan;
+    const sweep = isCCW ? beltSpan * 2 : -beltSpan * 2;
+    return buildArcArrow(1.94, start, sweep, 0.068, 0, 16);
+  });
+
+  return {
+    mainArrow,
+    beltArrows,
+    colorHex,
+    outlineMat: SHARED_BLACK_OUTLINE_MAT,
+    tubeMat: new THREE.MeshStandardMaterial({
+      color: colorHex,
+      emissive: colorHex,
+      emissiveIntensity: 0.65,
+      roughness: 0.2,
+    }),
+    coneMat: new THREE.MeshStandardMaterial({
+      color: colorHex,
+      emissive: colorHex,
+      emissiveIntensity: 0.75,
+      roughness: 0.18,
+    }),
+    ringMat: new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.4,
+      side: THREE.DoubleSide,
+    }),
+    lineMat: new THREE.LineBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.55,
+    }),
+  };
+}
+
+const ARROW_PRESETS: Record<ArrowKind, ArrowPreset> = {
+  cw: createPreset('cw'),
+  ccw: createPreset('ccw'),
+  double: createPreset('double'),
+};
+
 export const MoveArrow3D: React.FC<MoveArrow3DProps> = ({ move }) => {
   const pulseRef = useRef<THREE.Group>(null);
   const { face, modifier } = parseMove(move);
@@ -61,48 +136,9 @@ export const MoveArrow3D: React.FC<MoveArrow3DProps> = ({ move }) => {
 
   const isCCW = modifier === "'";
   const isDouble = modifier === '2';
-
-  // High-contrast vivid colors with dark outline so arrows pop in both Light and Dark mode
-  const colorHex = isDouble ? '#10b981' : isCCW ? '#f59e0b' : '#0ea5e9';
+  const kind: ArrowKind = isDouble ? 'double' : isCCW ? 'ccw' : 'cw';
+  const preset = ARROW_PRESETS[kind];
   const dirSymbol = isDouble ? '↻ 180°' : isCCW ? '↺' : '↻';
-
-  const geometries = useMemo(() => {
-    // 1. Main circular arrow floating cleanly in front of the face (z = +0.85 -> world 1.88)
-    const mainStart = isCCW ? -Math.PI * 0.28 : Math.PI * 0.78;
-    const mainSweep = isDouble ? -Math.PI * 1.45 : isCCW ? Math.PI * 1.08 : -Math.PI * 1.08;
-    const mainArrow = buildArcArrow(0.86, mainStart, mainSweep, 0.082, 0.85, 36);
-
-    // 2. Four perimeter belt arrows hugging the 4 outer edges of the slice (z = 0, radius = 1.94)
-    // Ensures clear directional arrows are visible even when rotating back/left/bottom faces (B, L, D)!
-    const beltSpan = isDouble ? 0.44 : 0.34;
-    const edgeAngles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];
-    const beltArrows = edgeAngles.map((centerAngle) => {
-      const start = isCCW ? centerAngle - beltSpan : centerAngle + beltSpan;
-      const sweep = isCCW ? beltSpan * 2 : -beltSpan * 2;
-      return buildArcArrow(1.94, start, sweep, 0.068, 0, 16);
-    });
-
-    // 3. Slice highlight guide ring on the face plane (just outside cubie surface)
-    const faceRing = new THREE.RingGeometry(1.36, 1.44, 48);
-
-    // 4. Subtle square perimeter halo around the rotating 3x3 slice
-    const sliceBox = new THREE.EdgesGeometry(new THREE.BoxGeometry(3.16, 3.16, 1.04));
-
-    return { mainArrow, beltArrows, faceRing, sliceBox };
-  }, [isCCW, isDouble]);
-
-  useEffect(() => {
-    return () => {
-      geometries.mainArrow.tube.dispose();
-      geometries.mainArrow.outlineTube.dispose();
-      for (const b of geometries.beltArrows) {
-        b.tube.dispose();
-        b.outlineTube.dispose();
-      }
-      geometries.faceRing.dispose();
-      geometries.sliceBox.dispose();
-    };
-  }, [geometries]);
 
   useFrame(({ clock }) => {
     if (!pulseRef.current) return;
@@ -114,88 +150,64 @@ export const MoveArrow3D: React.FC<MoveArrow3DProps> = ({ move }) => {
   return (
     <group position={frame.pos} rotation={frame.rot}>
       {/* Slice bounding highlight */}
-      <lineSegments geometry={geometries.sliceBox}>
-        <lineBasicMaterial color={colorHex} transparent opacity={0.55} />
-      </lineSegments>
+      <lineSegments geometry={SHARED_SLICE_BOX} material={preset.lineMat} />
 
       <group ref={pulseRef}>
         {/* Front Face Main Arrow + Black BackSide Outline */}
-        <mesh geometry={geometries.mainArrow.outlineTube}>
-          <meshBasicMaterial color="#020617" side={THREE.BackSide} />
-        </mesh>
-        <mesh geometry={geometries.mainArrow.tube}>
-          <meshStandardMaterial
-            color={colorHex}
-            emissive={colorHex}
-            emissiveIntensity={0.65}
-            roughness={0.2}
-          />
-        </mesh>
-        <mesh position={geometries.mainArrow.conePos} quaternion={geometries.mainArrow.coneQuat}>
-          <coneGeometry args={[0.25, 0.46, 18]} />
-          <meshBasicMaterial color="#020617" side={THREE.BackSide} />
-        </mesh>
-        <mesh position={geometries.mainArrow.conePos} quaternion={geometries.mainArrow.coneQuat}>
-          <coneGeometry args={[0.21, 0.4, 18]} />
-          <meshStandardMaterial
-            color={colorHex}
-            emissive={colorHex}
-            emissiveIntensity={0.75}
-            roughness={0.18}
-          />
-        </mesh>
+        <mesh geometry={preset.mainArrow.outlineTube} material={preset.outlineMat} />
+        <mesh geometry={preset.mainArrow.tube} material={preset.tubeMat} />
+        <mesh
+          geometry={SHARED_MAIN_CONE_OUTLINE}
+          material={preset.outlineMat}
+          position={preset.mainArrow.conePos}
+          quaternion={preset.mainArrow.coneQuat}
+        />
+        <mesh
+          geometry={SHARED_MAIN_CONE}
+          material={preset.coneMat}
+          position={preset.mainArrow.conePos}
+          quaternion={preset.mainArrow.coneQuat}
+        />
 
         {/* Subtle circular halo on front face */}
-        <mesh geometry={geometries.faceRing} position={[0, 0, 0.6]}>
-          <meshBasicMaterial color={colorHex} transparent opacity={0.4} side={THREE.DoubleSide} />
-        </mesh>
+        <mesh geometry={SHARED_FACE_RING} material={preset.ringMat} position={[0, 0, 0.6]} />
 
         {/* 4 Perimeter Belt Arrows around the slice edges */}
-        {geometries.beltArrows.map((belt, idx) => (
+        {preset.beltArrows.map((belt, idx) => (
           <group key={idx}>
-            <mesh geometry={belt.outlineTube}>
-              <meshBasicMaterial color="#020617" side={THREE.BackSide} />
-            </mesh>
-            <mesh geometry={belt.tube}>
-              <meshStandardMaterial
-                color={colorHex}
-                emissive={colorHex}
-                emissiveIntensity={0.65}
-                roughness={0.2}
-              />
-            </mesh>
-            <mesh position={belt.conePos} quaternion={belt.coneQuat}>
-              <coneGeometry args={[0.21, 0.38, 16]} />
-              <meshBasicMaterial color="#020617" side={THREE.BackSide} />
-            </mesh>
-            <mesh position={belt.conePos} quaternion={belt.coneQuat}>
-              <coneGeometry args={[0.175, 0.33, 16]} />
-              <meshStandardMaterial
-                color={colorHex}
-                emissive={colorHex}
-                emissiveIntensity={0.75}
-                roughness={0.18}
-              />
-            </mesh>
+            <mesh geometry={belt.outlineTube} material={preset.outlineMat} />
+            <mesh geometry={belt.tube} material={preset.tubeMat} />
+            <mesh
+              geometry={SHARED_BELT_CONE_OUTLINE}
+              material={preset.outlineMat}
+              position={belt.conePos}
+              quaternion={belt.coneQuat}
+            />
+            <mesh
+              geometry={SHARED_BELT_CONE}
+              material={preset.coneMat}
+              position={belt.conePos}
+              quaternion={belt.coneQuat}
+            />
           </group>
         ))}
-
-        {/* High-contrast Notation Pill */}
-        <Html center position={[0, 0, 1.05]} style={{ pointerEvents: 'none' }}>
-          <div
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-black tracking-wide shadow-xl border-2 select-none whitespace-nowrap"
-            style={{
-              backgroundColor: 'rgba(15, 23, 42, 0.94)',
-              borderColor: colorHex,
-              color: '#f8fafc',
-              boxShadow: `0 0 16px ${colorHex}66`,
-            }}
-          >
-            <span>{move}</span>
-            <span style={{ color: colorHex }}>{dirSymbol}</span>
-          </div>
-        </Html>
       </group>
+
+      {/* High-contrast Notation Pill kept outside scaled pulse group */}
+      <Html center position={[0, 0, 1.05]} style={{ pointerEvents: 'none' }}>
+        <div
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-black tracking-wide shadow-xl border-2 select-none whitespace-nowrap"
+          style={{
+            backgroundColor: 'rgba(15, 23, 42, 0.94)',
+            borderColor: preset.colorHex,
+            color: '#f8fafc',
+            boxShadow: `0 0 16px ${preset.colorHex}66`,
+          }}
+        >
+          <span>{move}</span>
+          <span style={{ color: preset.colorHex }}>{dirSymbol}</span>
+        </div>
+      </Html>
     </group>
   );
 };
