@@ -220,15 +220,31 @@ interface CubeStoreState {
   ) => void;
 }
 
+function safeGetStorage(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Ignore restricted storage / quota errors
+  }
+}
+
 function getInitialLanguage(): Language {
-  if (typeof window === 'undefined') return 'vi';
-  const saved = window.localStorage.getItem('rubik-lang');
+  const saved = safeGetStorage('rubik-lang');
   return saved === 'en' ? 'en' : 'vi';
 }
 
 function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'dark';
-  const saved = window.localStorage.getItem('rubik-theme');
+  const saved = safeGetStorage('rubik-theme');
   const mode: ThemeMode = saved === 'light' ? 'light' : 'dark';
   if (typeof document !== 'undefined') {
     document.documentElement.classList.toggle('dark', mode === 'dark');
@@ -237,17 +253,14 @@ function getInitialTheme(): ThemeMode {
 }
 
 function applyThemeClass(mode: ThemeMode): void {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem('rubik-theme', mode);
-  }
+  safeSetStorage('rubik-theme', mode);
   if (typeof document !== 'undefined') {
     document.documentElement.classList.toggle('dark', mode === 'dark');
   }
 }
 
 function getInitialSoundEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
-  const saved = window.localStorage.getItem('rubik-sound');
+  const saved = safeGetStorage('rubik-sound');
   return saved === 'off' ? false : true;
 }
 
@@ -255,9 +268,8 @@ const TIMER_SOLVES_STORAGE_KEY = 'rubik-timer-solves';
 const TIMER_INSPECTION_STORAGE_KEY = 'rubik-timer-inspection';
 
 function getInitialTimerSolves(): TimerSolveRecord[] {
-  if (typeof window === 'undefined') return [];
   try {
-    const raw = window.localStorage.getItem(TIMER_SOLVES_STORAGE_KEY);
+    const raw = safeGetStorage(TIMER_SOLVES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -276,17 +288,11 @@ function getInitialTimerSolves(): TimerSolveRecord[] {
 }
 
 function persistTimerSolves(solves: TimerSolveRecord[]): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(TIMER_SOLVES_STORAGE_KEY, JSON.stringify(solves.slice(0, 200)));
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeSetStorage(TIMER_SOLVES_STORAGE_KEY, JSON.stringify(solves.slice(0, 200)));
 }
 
 function getInitialTimerInspection(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.localStorage.getItem(TIMER_INSPECTION_STORAGE_KEY) === 'on';
+  return safeGetStorage(TIMER_INSPECTION_STORAGE_KEY) === 'on';
 }
 
 const initialCube = createSolvedCube();
@@ -365,9 +371,7 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
     },
 
     setLanguage: (language) => {
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('rubik-lang', language);
-      }
+      safeSetStorage('rubik-lang', language);
       const s = get();
       set({
         language,
@@ -393,9 +397,7 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
 
     toggleSound: () => {
       const next = !get().soundEnabled;
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem('rubik-sound', next ? 'on' : 'off');
-      }
+      safeSetStorage('rubik-sound', next ? 'on' : 'off');
       set({ soundEnabled: next });
       if (next) {
         playPaintTapSound(true);
@@ -1458,9 +1460,7 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
 
     toggleTimerInspection: () => {
       const next = !get().timerInspectionEnabled;
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(TIMER_INSPECTION_STORAGE_KEY, next ? 'on' : 'off');
-      }
+      safeSetStorage(TIMER_INSPECTION_STORAGE_KEY, next ? 'on' : 'off');
       set({ timerInspectionEnabled: next });
     },
 

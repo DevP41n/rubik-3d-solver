@@ -3,6 +3,7 @@ import { FaceName, Move, SOLID_COLORS } from './core/cubeModel';
 import { UI_TEXT } from './i18n/translations';
 import { AppMode, useCubeStore } from './store/useCubeStore';
 import { ColorPalette } from './components/ColorPalette';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   BookOpenText,
   Box,
@@ -92,6 +93,7 @@ export const App: React.FC = () => {
   const toggleTheme = useCubeStore((s) => s.toggleTheme);
   const toggleSound = useCubeStore((s) => s.toggleSound);
   const setCubeFullscreen = useCubeStore((s) => s.setCubeFullscreen);
+  const setNetModalOpen = useCubeStore((s) => s.setNetModalOpen);
 
   const [isMobileCubePinned, setIsMobileCubePinned] = useState(true);
   const [isMobileCubeCollapsed, setIsMobileCubeCollapsed] = useState(false);
@@ -210,7 +212,7 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-dvh flex flex-col studio-backdrop text-[#111113] dark:text-[#F5F5F7] transition-colors duration-150">
+    <div className="min-h-screen min-h-dvh flex flex-col studio-backdrop text-[#111113] dark:text-[#F5F5F7] transition-colors duration-150">
       {/* Top Navbar — crisp studio header without heavy blur readback over WebGL */}
       <header className="sticky top-0 z-30 border-b border-black/10 dark:border-white/10 bg-white/96 dark:bg-[#0D0F14]/96">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 h-12 sm:h-14 flex items-center justify-between gap-2 xl:gap-3">
@@ -379,9 +381,42 @@ export const App: React.FC = () => {
                   }`
             }
           >
-            <Suspense fallback={<SceneSkeleton />}>
-              <RubikScene />
-            </Suspense>
+            <ErrorBoundary
+              fallback={(_, reset) => (
+                <div className="studio-stage w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl border border-black/10 dark:border-white/10 flex flex-col items-center justify-center p-5 text-center gap-3">
+                  <p className="text-sm font-bold text-[#111113] dark:text-[#F5F5F7]">
+                    {language === 'en'
+                      ? 'Could not initialize 3D Rubik viewport'
+                      : 'Không thể khởi tạo khung hình Rubik 3D'}
+                  </p>
+                  <p className="text-xs text-[#575860] dark:text-[#9898A2] max-w-sm">
+                    {language === 'en'
+                      ? 'Your browser may have WebGL disabled or encountered a GPU error. You can still paint and solve using the 2D Net.'
+                      : 'Trình duyệt có thể đang tắt WebGL hoặc gặp lỗi GPU. Bạn vẫn có thể tô màu và giải Rubik bằng Sơ đồ 2D.'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={reset}
+                      className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] text-white cursor-pointer"
+                    >
+                      {language === 'en' ? 'Retry 3D' : 'Thử lại 3D'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNetModalOpen(true)}
+                      className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/90 hover:bg-white border border-black/10 text-[#111113] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/12 dark:text-white cursor-pointer"
+                    >
+                      {t.palette.openNet2D}
+                    </button>
+                  </div>
+                </div>
+              )}
+            >
+              <Suspense fallback={<SceneSkeleton />}>
+                <RubikScene />
+              </Suspense>
+            </ErrorBoundary>
           </div>
 
           {/* Mobile 3D Viewport Controls (Pin / Collapse) */}
@@ -432,27 +467,44 @@ export const App: React.FC = () => {
 
         {/* Right Workbench Column */}
         <section key={mode} className="studio-enter lg:col-span-5 xl:col-span-5 space-y-4 lg:pb-8">
-          {mode === 'paint' && <ColorPalette />}
-          {mode === 'solve' && (
-            <Suspense fallback={<PanelSkeleton />}>
-              <PlaybackBar />
-            </Suspense>
-          )}
-          {mode === 'learn' && (
-            <Suspense fallback={<PanelSkeleton />}>
-              <LearningPanel />
-            </Suspense>
-          )}
-          {mode === 'guide' && (
-            <Suspense fallback={<PanelSkeleton />}>
-              <GuidePanel />
-            </Suspense>
-          )}
-          {mode === 'timer' && (
-            <Suspense fallback={<PanelSkeleton />}>
-              <TimerPanel />
-            </Suspense>
-          )}
+          <ErrorBoundary
+            fallback={(_, reset) => (
+              <div className="studio-card p-5 text-center space-y-3">
+                <p className="text-sm font-semibold">
+                  {language === 'en' ? 'Panel failed to load' : 'Không thể tải bảng điều khiển'}
+                </p>
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#007AFF] text-white cursor-pointer"
+                >
+                  {language === 'en' ? 'Retry' : 'Thử lại'}
+                </button>
+              </div>
+            )}
+          >
+            {mode === 'paint' && <ColorPalette />}
+            {mode === 'solve' && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <PlaybackBar />
+              </Suspense>
+            )}
+            {mode === 'learn' && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <LearningPanel />
+              </Suspense>
+            )}
+            {mode === 'guide' && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <GuidePanel />
+              </Suspense>
+            )}
+            {mode === 'timer' && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <TimerPanel />
+              </Suspense>
+            )}
+          </ErrorBoundary>
         </section>
       </main>
 

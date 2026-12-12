@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import {
   COLOR_META,
   FaceName,
@@ -97,10 +98,36 @@ const CameraRig: React.FC = () => {
   );
 };
 
+function checkWebGL2Available(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const testCanvas = document.createElement('canvas');
+    const gl = testCanvas.getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const RubikScene: React.FC = () => {
   const mode = useCubeStore((s) => s.mode);
   const language = useCubeStore((s) => s.language);
   const theme = useCubeStore((s) => s.theme);
+  const setNetModalOpen = useCubeStore((s) => s.setNetModalOpen);
+  const [webglStatus, setWebglStatus] = useState<'ok' | 'unsupported' | 'lost'>(() =>
+    checkWebGL2Available() ? 'ok' : 'unsupported',
+  );
+  const [canvasKey, setCanvasKey] = useState(0);
+  const contextCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      contextCleanupRef.current?.();
+      contextCleanupRef.current = null;
+    };
+  }, []);
   const activeAnimation = useCubeStore((s) => s.activeAnimation);
   const solutionMoves = useCubeStore((s) => s.solutionMoves);
   const playbackIndex = useCubeStore((s) => s.playbackIndex);
@@ -178,23 +205,86 @@ export const RubikScene: React.FC = () => {
 
   const bgColor = theme === 'dark' ? '#0D1017' : '#E7EBF2';
 
+  if (webglStatus !== 'ok') {
+    const isEn = language === 'en';
+    return (
+      <div className="studio-stage relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 flex flex-col items-center justify-center p-6 text-center gap-3">
+        <p className="text-sm font-bold text-[#111113] dark:text-[#F5F5F7]">
+          {webglStatus === 'lost'
+            ? isEn
+              ? '3D WebGL context was interrupted'
+              : 'Ngữ cảnh đồ họa 3D (WebGL) tạm bị gián đoạn'
+            : isEn
+            ? '3D WebGL2 is unavailable on this browser'
+            : 'Trình duyệt hiện không hỗ trợ hoặc đang tắt WebGL2 3D'}
+        </p>
+        <p className="text-xs text-[#575860] dark:text-[#9898A2] max-w-sm leading-relaxed">
+          {isEn
+            ? 'Enable Hardware Acceleration in browser settings, or continue using the 2D Net and all solver tools.'
+            : 'Hãy bật Tăng tốc phần cứng (Hardware Acceleration) trong cài đặt trình duyệt, hoặc dùng Sơ đồ 2D để tô màu và giải Rubik bình thường.'}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (checkWebGL2Available()) {
+                setWebglStatus('ok');
+                setCanvasKey((k) => k + 1);
+              }
+            }}
+            className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#007AFF] hover:bg-[#0066D6] dark:bg-[#0A84FF] text-white cursor-pointer"
+          >
+            {isEn ? 'Retry 3D View' : 'Thử tải lại 3D'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setNetModalOpen(true)}
+            className="btn-tactile px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/90 hover:bg-white border border-black/10 text-[#111113] dark:bg-white/10 dark:hover:bg-white/15 dark:border-white/12 dark:text-white cursor-pointer"
+          >
+            {UI_TEXT[language].palette.openNet2D}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="studio-stage relative w-full h-full min-h-[210px] sm:min-h-[340px] rounded-xl overflow-hidden border border-black/10 dark:border-white/10 transition-colors duration-150">
       <Canvas
+        key={canvasKey}
         dpr={[1, 1.5]}
         camera={{ position: CAMERA_PRESETS.ISO, fov: 40, near: 0.1, far: 50 }}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+        onCreated={({ gl }) => {
+          contextCleanupRef.current?.();
+          const canvas = gl.domElement;
+          const handleContextLost = (event: Event) => {
+            event.preventDefault();
+            setWebglStatus('lost');
+          };
+          const handleContextRestored = () => {
+            setWebglStatus('ok');
+          };
+          canvas.addEventListener('webglcontextlost', handleContextLost, false);
+          canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
+          contextCleanupRef.current = () => {
+            canvas.removeEventListener('webglcontextlost', handleContextLost);
+            canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+          };
+        }}
       >
         <color attach="background" args={[bgColor]} />
         <ambientLight intensity={theme === 'dark' ? 0.65 : 0.78} />
         <directionalLight position={[6, 9, 7]} intensity={1.35} color="#fffcf7" />
         <directionalLight position={[-6, -4, -5]} intensity={0.55} color="#e4e4e7" />
         <directionalLight position={[0, -6, 5]} intensity={0.35} />
-        <Environment frames={1} resolution={64}>
-          <Lightformer form="rect" intensity={2.1} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2.6, 0, 0]} scale={[8, 4, 1]} />
-          <Lightformer form="rect" intensity={1.25} color="#f5f5f4" position={[-6, 2, -2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
-          <Lightformer form="rect" intensity={0.95} color="#fafaf9" position={[6, -1, 4]} rotation={[0, -Math.PI / 2.3, 0]} scale={[5, 3, 1]} />
-        </Environment>
+        <ErrorBoundary fallback={null}>
+          <Environment frames={1} resolution={64}>
+            <Lightformer form="rect" intensity={2.1} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2.6, 0, 0]} scale={[8, 4, 1]} />
+            <Lightformer form="rect" intensity={1.25} color="#f5f5f4" position={[-6, 2, -2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 3, 1]} />
+            <Lightformer form="rect" intensity={0.95} color="#fafaf9" position={[6, -1, 4]} rotation={[0, -Math.PI / 2.3, 0]} scale={[5, 3, 1]} />
+          </Environment>
+        </ErrorBoundary>
 
         <PivotController />
         {arrowMove && <MoveArrow3D move={arrowMove} />}
