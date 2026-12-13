@@ -190,7 +190,7 @@ html.dark .studio-stage {
 }
 
 .studio-enter {
-  animation: studio-enter 200ms var(--m-ease) both;
+  animation: studio-enter 200ms var(--m-ease) backwards;
 }
 
 .btn-tactile {

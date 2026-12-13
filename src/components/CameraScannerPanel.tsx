@@ -1016,7 +1016,7 @@ export const CameraScannerPanel: React.FC<CameraScannerPanelProps> = ({
         data-testid={isScannerFullscreen ? 'camera-fullscreen-overlay' : undefined}
         className={
           isScannerFullscreen
-            ? 'fixed inset-0 z-50 bg-[#090A0C] text-zinc-100 flex flex-col justify-between p-3 sm:p-5 gap-2.5 overflow-y-auto'
+            ? 'fixed inset-0 !m-0 z-50 bg-[#090A0C] text-zinc-100 flex flex-col justify-between p-3 sm:p-5 gap-2.5 overflow-y-auto'
             : 'studio-inset p-3 space-y-2.5'
         }
       >
