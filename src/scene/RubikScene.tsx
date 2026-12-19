@@ -158,7 +158,11 @@ export const RubikScene: React.FC = () => {
   if (activeAnimation) {
     arrowMove = activeAnimation.move;
   } else if (
-    (mode === 'solve' || mode === 'guide' || mode === 'timer' || (mode === 'learn' && learnSubMode === 'demo')) &&
+    (mode === 'solve' ||
+      mode === 'guide' ||
+      mode === 'timer' ||
+      mode === 'ollpll' ||
+      (mode === 'learn' && learnSubMode === 'demo')) &&
     solutionMoves.length > 0 &&
     playbackIndex < solutionMoves.length
   ) {
@@ -309,7 +313,7 @@ export const RubikScene: React.FC = () => {
           <span className="hidden sm:inline font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">
             {t.orientationTitle}
           </span>
-          {mode === 'learn' ? (
+          {mode === 'learn' || mode === 'ollpll' ? (
             <span className="flex items-center gap-1.5 flex-wrap font-medium">
               <span className="inline-flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-yellow-600 shrink-0" />
@@ -550,7 +554,7 @@ export const RubikScene: React.FC = () => {
             <button
               key={v.id}
               type="button"
-              onClick={() => requestCameraView(v.id === 'ISO' && mode === 'learn' ? 'LEARN_ISO' : v.id)}
+              onClick={() => requestCameraView(v.id === 'ISO' && (mode === 'learn' || mode === 'ollpll') ? 'LEARN_ISO' : v.id)}
               title={v.id === 'ISO' ? t.view3DTitle : t.viewFaceTitle(v.id)}
               className="btn-tactile px-2 py-1 text-[11px] sm:text-xs font-mono font-semibold rounded-md text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200/75 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-white/10 cursor-pointer shrink-0"
             >

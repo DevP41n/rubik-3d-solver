@@ -11,6 +11,7 @@ import {
   ChevronUp,
   Cpu,
   GraduationCap,
+  Grid3X3,
   Languages,
   Moon,
   Palette,
@@ -34,6 +35,9 @@ const PlaybackBar = React.lazy(() =>
 );
 const LearningPanel = React.lazy(() =>
   import('./components/LearningPanel').then((m) => ({ default: m.LearningPanel })),
+);
+const OllPllPanel = React.lazy(() =>
+  import('./components/OllPllPanel').then((m) => ({ default: m.OllPllPanel })),
 );
 const GuidePanel = React.lazy(() =>
   import('./components/GuidePanel').then((m) => ({ default: m.GuidePanel })),
@@ -163,16 +167,16 @@ export const App: React.FC = () => {
         return;
       }
 
-      if (e.key === ' ' && (mode === 'solve' || mode === 'learn' || mode === 'guide')) {
+      if (e.key === ' ' && (mode === 'solve' || mode === 'learn' || mode === 'ollpll' || mode === 'guide')) {
         e.preventDefault();
         togglePlay();
         return;
       }
-      if (e.key === 'ArrowRight' && (mode === 'solve' || mode === 'learn' || mode === 'guide')) {
+      if (e.key === 'ArrowRight' && (mode === 'solve' || mode === 'learn' || mode === 'ollpll' || mode === 'guide')) {
         stepForward();
         return;
       }
-      if (e.key === 'ArrowLeft' && (mode === 'solve' || mode === 'learn' || mode === 'guide')) {
+      if (e.key === 'ArrowLeft' && (mode === 'solve' || mode === 'learn' || mode === 'ollpll' || mode === 'guide')) {
         stepBackward();
         return;
       }
@@ -207,6 +211,7 @@ export const App: React.FC = () => {
     { id: 'paint', label: t.tabs.paint, mobileLabel: t.mobileTabs.paint, icon: <Palette className="w-4 h-4" /> },
     { id: 'solve', label: t.tabs.solve, mobileLabel: t.mobileTabs.solve, icon: <PlayCircle className="w-4 h-4" /> },
     { id: 'learn', label: t.tabs.learn, mobileLabel: t.mobileTabs.learn, icon: <GraduationCap className="w-4 h-4" /> },
+    { id: 'ollpll', label: t.tabs.ollpll, mobileLabel: t.mobileTabs.ollpll, icon: <Grid3X3 className="w-4 h-4" /> },
     { id: 'guide', label: t.tabs.guide, mobileLabel: t.mobileTabs.guide, icon: <BookOpenText className="w-4 h-4" /> },
     { id: 'timer', label: t.tabs.timer, mobileLabel: t.mobileTabs.timer, icon: <Timer className="w-4 h-4" /> },
   ];
@@ -494,6 +499,11 @@ export const App: React.FC = () => {
                 <LearningPanel />
               </Suspense>
             )}
+            {mode === 'ollpll' && (
+              <Suspense fallback={<PanelSkeleton />}>
+                <OllPllPanel />
+              </Suspense>
+            )}
             {mode === 'guide' && (
               <Suspense fallback={<PanelSkeleton />}>
                 <GuidePanel />
@@ -514,7 +524,7 @@ export const App: React.FC = () => {
         data-testid="mobile-bottom-nav"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-black/10 dark:border-white/10 bg-white/96 dark:bg-[#0D0F14]/96 pb-safe"
       >
-        <div className="max-w-lg mx-auto grid grid-cols-5 gap-1 px-1.5 pt-1.5">
+        <div className="max-w-lg mx-auto grid grid-cols-6 gap-0.5 px-1 pt-1.5">
           {navTabs.map((tab) => {
             const active = mode === tab.id;
             return (

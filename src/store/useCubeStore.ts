@@ -58,7 +58,7 @@ export const WIZARD_SEQUENCE: readonly WizardSlot[] = WIZARD_FACES.flatMap((face
   }));
 });
 
-export type AppMode = 'paint' | 'solve' | 'learn' | 'guide' | 'timer';
+export type AppMode = 'paint' | 'solve' | 'learn' | 'ollpll' | 'guide' | 'timer';
 export type SolverAlgorithm = 'kociemba' | 'lbl' | 'cfop' | 'zz' | 'roux';
 export type PlaybackSpeed = 0.1 | 0.5 | 1 | 2;
 export type LearnSubMode = 'demo' | 'practice';
@@ -185,6 +185,12 @@ interface CubeStoreState {
   previewGuideMove: (move: Move, resetFirst?: boolean) => void;
   runGuideSequence: (moves: Move[], resetFirst?: boolean) => void;
   resetGuideCube: () => void;
+  openOllPllCase: (
+    setupMoves: Move[],
+    algMoves: Move[],
+    autoPlay?: boolean,
+    playSetupFromSolved?: boolean,
+  ) => void;
 
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
@@ -448,6 +454,27 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
         return;
       }
 
+      if (mode === 'ollpll') {
+        const base = createLearningSolvedCube();
+        set({
+          mode: 'ollpll',
+          paintWizardActive: false,
+          isSwipingCube: false,
+          isPlaying: false,
+          activeAnimation: null,
+          manualQueue: [],
+          guidePreviewMove: null,
+          cubeState: base,
+          solutionStartState: null,
+          solutionMoves: [],
+          solutionStages: null,
+          playbackIndex: 0,
+          validation: recomputeValidation(base),
+          cameraRequest: { target: 'LEARN_ISO', nonce: Date.now() },
+        });
+        return;
+      }
+
       if (mode === 'guide') {
         const solved = createSolvedCube();
         set({
@@ -470,8 +497,8 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
       }
 
       if (mode === 'paint') {
-        // When returning from learn or guide mode, restore solved cube if coming from z2 learning orientation
-        const isLearningOrientation = current.mode === 'learn';
+        // When returning from learn or ollpll mode, restore solved cube if coming from z2 learning orientation
+        const isLearningOrientation = current.mode === 'learn' || current.mode === 'ollpll';
         const nextCube = isLearningOrientation ? createSolvedCube() : current.cubeState;
         set({
           mode: 'paint',
@@ -522,7 +549,7 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
       }
 
       // Switching to 'solve'
-      const fromLearn = current.mode === 'learn';
+      const fromLearn = current.mode === 'learn' || current.mode === 'ollpll';
       const nextCube = fromLearn ? createSolvedCube() : current.cubeState;
       set({
         mode: 'solve',
@@ -1264,6 +1291,36 @@ export const useCubeStore = create<CubeStoreState>((set, get) => {
         playbackIndex: 0,
         guidePreviewMove: null,
         validation: recomputeValidation(solved),
+      });
+    },
+
+    openOllPllCase: (setupMoves, algMoves, autoPlay = false, playSetupFromSolved = false) => {
+      const s = get();
+      const base = createLearningSolvedCube();
+      const startState = playSetupFromSolved ? base : applyMoves(base, setupMoves);
+      const sequence = playSetupFromSolved ? setupMoves : algMoves;
+      const shouldPlay = autoPlay && sequence.length > 0;
+      if (shouldPlay) {
+        emitTurnSound(sequence[0]);
+      }
+      set({
+        cubeState: startState,
+        solutionStartState: startState.slice(),
+        solutionMoves: sequence,
+        solutionStages: null,
+        playbackIndex: 0,
+        isPlaying: shouldPlay,
+        manualQueue: [],
+        guidePreviewMove: null,
+        activeAnimation: shouldPlay
+          ? {
+              id: s.nextAnimId,
+              move: sequence[0],
+              kind: 'playback-forward',
+            }
+          : null,
+        nextAnimId: shouldPlay ? s.nextAnimId + 1 : s.nextAnimId,
+        validation: recomputeValidation(startState),
       });
     },
 
